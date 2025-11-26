@@ -1,0 +1,193 @@
+LENGUAJE MOLE (.mole)
+======================
+
+1) INTRODUCCIÓN
+----------------
+MOLE es un lenguaje imperativo, minimalista y didáctico, diseñado para demostrar un flujo de compilación simple (análisis léxico y sintáctico) y una ejecución inmediata de sentencias de salida. Los programas se escriben en archivos con extensión .mole y se ejecutan desde la interfaz gráfica provista.
+
+
+2) ESTRUCTURA GENERAL DE UN PROGRAMA
+-------------------------------------
+Un programa de MOLE es una secuencia de declaraciones y sentencias, separadas por punto y coma, opcionalmente agrupadas en bloques con llaves { ... }.
+
+Ejemplos básicos:
+- Hola mundo:
+  SLD("Hola mundo");
+
+- Declaración y uso de variables:
+  CAD msg = "Hola";
+  SLD(msg);
+
+- Condicional simple:
+  SI (1 < 2) ENTONCES {
+    SLD("Verdadero");
+  }
+
+
+3) PALABRAS RESERVADAS Y SU AGRUPACIÓN
+--------------------------------------
+3.1) Tipos de datos
+    - INT: Tipo entero (números sin parte decimal). Ej.: INT x = 10;
+    - DEC: Tipo decimal (números con o sin parte decimal). Ej.: DEC y = 3.14;
+    - CAD: Tipo cadena de texto. Ej.: CAD s = "texto";
+
+3.2) Control de flujo
+    - SI: Inicia una sentencia condicional. Requiere paréntesis con una expresión booleana o numérica no nula.
+    - ENTONCES: Introduce el bloque o la sentencia a ejecutar si la condición de SI se cumple.
+    - HAZ: Reservada para expansiones futuras (no implementada actualmente).
+    - LOOP: Reservada para iteraciones (no implementada actualmente).
+    - A: Reservada para sintaxis de rango/dirección en bucles (no implementada actualmente).
+
+3.3) Entrada/Salida
+    - SLD: Sentencia de salida ("salida"). Imprime el valor de la expresión entre paréntesis y un salto de línea. Implementada.
+    - ETD: Reservada para entrada de datos (no implementada actualmente).
+
+3.4) Otros
+    - RET: Reservada para retorno desde funciones (no implementada actualmente; no hay funciones por ahora).
+
+
+4) SÍMBOLOS, OPERADORES Y TOKENS
+---------------------------------
+- Delimitadores y agrupadores: ( ) { } , ;
+- Asignación y comparación:
+    =   (asignación)
+    ==  (igualdad)
+    !=  (desigualdad)
+    <   <=   >   >= (comparación)
+- Aritméticos:
+    +  -  *  /
+- Literales:
+    - Entero: secuencia de dígitos (ej.: 42)
+    - Decimal: dígitos con punto decimal (ej.: 3.14)
+    - Cadena: texto entre comillas dobles, admite escapes básicos ("\"" produce ")
+- Identificadores:
+    - Letras (A-Z, a-z), dígitos (0-9) y guion bajo _; no pueden empezar por dígito.
+- Comentarios:
+    - De línea: // hasta fin de línea
+
+
+5) SINTAXIS Y GRAMÁTICA (RESUMEN)
+----------------------------------
+Programa       := (Declaración | Sentencia)* EOF
+
+Declaración    := (INT | DEC | CAD) IDENT ( '=' Expresion )? ';'
+
+Sentencia      := Asignación ';'
+                | SLD '(' Expresion ')' ';'
+                | SI '(' Expresion ')' ENTONCES ( Bloque | Sentencia )
+                | ';'
+
+Bloque         := '{' (Declaración | Sentencia)* '}'
+
+Expresion      := Igualdad
+
+Igualdad       := Comparacion ( ( '==' | '!=' ) Comparacion )*
+
+Comparacion    := Termino ( ( '<' | '<=' | '>' | '>=' ) Termino )*
+
+Termino        := Factor ( ( '+' | '-' ) Factor )*
+
+Factor         := Unario ( ( '*' | '/' ) Unario )*
+
+Unario         := ( '+' | '-' ) Unario | Primario
+
+Primario       := INTEGER | DECIMAL | STRING | IDENT | '(' Expresion ')'
+
+
+6) SEMÁNTICA Y TIPOS
+---------------------
+6.1) Variables y ámbito
+    - Las variables declaradas con INT, DEC o CAD se almacenan en un ámbito global simple (tabla de símbolos).
+    - Las asignaciones actualizan el valor de la variable en ese ámbito.
+    - Referenciar un identificador no declarado provoca un error.
+
+6.2) Tipado y coerción
+    - Declaraciones con inicialización intentan convertir el valor a su tipo:
+        INT -> entero (se trunca hacia entero si era decimal)
+        DEC -> número decimal
+        CAD -> cadena (cualquier valor se convierte mediante toString)
+    - Operador '+':
+        - Si alguno de los operandos es cadena, se realiza concatenación (conversión de ambos a cadena).
+        - En otro caso, suma numérica.
+    - Operadores '-', '*', '/': operación numérica sobre el valor convertido a número.
+    - Comparadores (<, <=, >, >=): comparación numérica.
+    - Igualdad (==, !=): compara por representación en cadena.
+
+6.3) Condicional (SI ... ENTONCES ...)
+    - La expresión dentro de SI se evalúa; valores numéricos distintos de NaN y no nulos se consideran verdaderos; cadenas no vacías se consideran verdaderas al convertirse a número si es posible; en caso contrario, el comportamiento puede no ser fiable (sujeto a evolución del lenguaje).
+
+
+7) ENTRADA/SALIDA
+------------------
+Salida:
+    - SLD(expr); imprime el resultado de evaluar expr seguido de un salto de línea en el panel de salida de la IDE.
+Entrada:
+    - ETD está reservada para futuras versiones; actualmente no hay lectura interactiva.
+
+
+8) ERRORES Y MENSAJES
+----------------------
+- Errores léxicos: caracteres desconocidos se marcan como tokens UNKNOWN (el parser puede fallar posteriormente).
+- Errores sintácticos: se reportan con línea y columna. El parser intenta sincronizar hasta ';' para continuar analizando el resto.
+- Errores semánticos básicos: uso de variables no declaradas.
+
+
+9) EJEMPLOS COMPLETOS
+----------------------
+9.1) Hola mundo
+    SLD("Hola mundo");
+
+9.2) Variables y operaciones
+    INT a = 2;
+    DEC b = 3.5;
+    CAD s = "Resultado: ";
+    SLD(s + (a + b));      // Imprime: Resultado: 5.5
+
+9.3) Condicional
+    DEC x = 10.0;
+    SI (x >= 10) ENTONCES {
+        SLD("Mayor o igual que 10");
+    }
+
+9.4) Asignación posterior
+    INT n;
+    n = 7;
+    SLD(n);
+
+
+10) ESTADO DE IMPLEMENTACIÓN (IDE ACTUAL)
+-----------------------------------------
+Implementado:
+    - Léxico y tokens: tipos, identificadores, números, cadenas, operadores, comentarios.
+    - Parser: declaraciones (INT/DEC/CAD), asignaciones, SLD(...), SI (...) ENTONCES {...} y sentencias simples.
+    - Evaluación de expresiones con precedencia (+, -, *, /, comparadores, igualdad) y paréntesis.
+    - Tabla de símbolos global para almacenar valores de variables.
+    - Salida con SLD(expr) en el panel inferior de la IDE.
+
+Reservado (no implementado todavía):
+    - HAZ, LOOP, A (estructuras de iteración/acciones).
+    - ETD (entrada de datos).
+    - RET (retorno en funciones) y cualquier noción de funciones/procedimientos.
+
+
+11) CONVENCIONES Y BUENAS PRÁCTICAS
+------------------------------------
+- Terminar las sentencias con ';'.
+- Usar llaves { } para agrupar múltiples sentencias tras ENTONCES.
+- Nombrar las variables con identificadores descriptivos; evitar usar palabras reservadas.
+- Para concatenar texto con valores numéricos en SLD, usar '+', que forzará a cadena automáticamente si uno de los operandos es CAD.
+
+
+12) EXTENSIÓN DEL ARCHIVO
+-------------------------
+- Los programas se guardan y abren con la extensión .mole
+
+
+13) HOJA DE RUTA (FUTURO)
+-------------------------
+- Implementar ETD para entrada por teclado y su integración con la IDE.
+- Añadir bucles (LOOP/HAZ/A) con sintaxis definida.
+- Soporte de funciones y retorno (RET), variables locales y ámbitos anidados.
+- Tipos adicionales y comprobación de tipos más estricta.
+
+

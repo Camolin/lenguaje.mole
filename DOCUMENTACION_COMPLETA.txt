@@ -1,0 +1,1340 @@
+================================================================================
+                    DOCUMENTACIÓN COMPLETA DEL COMPILADOR MOLE
+================================================================================
+
+ÍNDICE
+------
+1.  DESCRIPCIÓN GENERAL DEL PROYECTO
+2.  ESTRUCTURA DEL PROYECTO
+3.  DOCUMENTACIÓN DE CLASES
+    3.1. Compilador.java
+    3.2. IDE.java
+    3.3. Lexer.java
+    3.4. Parser.java
+    3.5. Token.java
+    3.6. TokenType.java
+    3.7. SyntaxError.java
+    3.8. Output.java
+    3.9. NumeroLinea.java
+    3.10. Directorio.java
+4.  LENGUAJE MOLE - ESPECIFICACIÓN
+5.  FLUJO DE COMPILACIÓN
+6.  FUNCIONALIDADES DE LA INTERFAZ GRÁFICA
+7.  DETALLES TÉCNICOS Y ARQUITECTURA
+8.  EJEMPLOS DE USO
+
+================================================================================
+1. DESCRIPCIÓN GENERAL DEL PROYECTO
+================================================================================
+
+El Compilador MOLE es una aplicación Java que implementa un entorno de 
+desarrollo integrado (IDE) para el lenguaje de programación MOLE. El proyecto
+incluye:
+
+- Un analizador léxico (Lexer) que convierte el código fuente en tokens
+- Un analizador sintáctico (Parser) que verifica la estructura gramatical
+- Una interfaz gráfica (IDE) con resaltado de sintaxis y numeración de líneas
+- Gestión de archivos con extensión .mole
+- Sistema de evaluación de expresiones con soporte para tipos INT, DEC y CAD
+
+El lenguaje MOLE es un lenguaje imperativo minimalista diseñado con fines
+didácticos para demostrar los conceptos básicos de compilación.
+
+================================================================================
+2. ESTRUCTURA DEL PROYECTO
+================================================================================
+
+compilador/
+├── src/compilador/
+│   ├── Compilador.java          - Clase principal (punto de entrada)
+│   ├── IDE.java                 - Interfaz gráfica principal
+│   ├── Lexer.java               - Analizador léxico
+│   ├── Parser.java              - Analizador sintáctico y evaluador
+│   ├── Token.java               - Representación de tokens
+│   ├── TokenType.java           - Enum con tipos de tokens
+│   ├── SyntaxError.java         - Excepción para errores sintácticos
+│   ├── Output.java              - Interfaz para salida de datos
+│   ├── NumeroLinea.java         - Componente para numeración de líneas
+│   ├── Directorio.java          - Gestión de archivos
+│   └── icons/                   - Recursos de iconos
+├── build/                       - Archivos compilados (.class)
+├── LENGUAJE_MOLE.txt            - Especificación del lenguaje
+└── build.xml                    - Script de construcción
+
+================================================================================
+3. DOCUMENTACIÓN DE CLASES
+================================================================================
+
+3.1. COMPILADOR.JAVA
+--------------------
+Ubicación: src/compilador/Compilador.java
+Líneas: 21
+
+DESCRIPCIÓN:
+    Clase principal del proyecto que contiene el método main. Actualmente
+    está vacía (solo tiene la estructura básica), ya que la ejecución real
+    se realiza desde IDE.java.
+
+MÉTODOS:
+    - main(String[] args)
+        Punto de entrada estándar de la aplicación (actualmente sin
+        implementación).
+
+NOTAS:
+    Esta clase puede ser utilizada como punto de entrada alternativo o
+    para inicialización de componentes del sistema antes de abrir la IDE.
+
+--------------------------------------------------------------------------------
+
+3.2. IDE.JAVA
+-------------
+Ubicación: src/compilador/IDE.java
+Líneas: 366
+
+DESCRIPCIÓN:
+    Clase principal que implementa la interfaz gráfica de usuario (IDE) del
+    compilador. Extiende javax.swing.JFrame y proporciona un editor de código
+    con resaltado de sintaxis, numeración de líneas y funcionalidades de
+    compilación.
+
+COMPONENTES PRINCIPALES:
+    - jtpCode (JTextPane): Editor de código principal
+    - jtaCompile (JTextArea): Área de salida para tokens y resultados
+    - btnNuevo, btnAbrir, btnGuardar: Botones de gestión de archivos
+    - btnTokens, btnCompilar: Botones de análisis y compilación
+
+ATRIBUTOS:
+    - numerolinea (NumeroLinea): Componente para mostrar números de línea
+    - dir (Directorio): Gestor de archivos
+
+MÉTODOS PRINCIPALES:
+
+    public IDE()
+        Constructor que inicializa la interfaz, configura el resaltado de
+        sintaxis y establece la numeración de líneas.
+
+    private void inicializar()
+        Configura el título de la ventana, inicializa el gestor de archivos
+        y establece el componente de numeración de líneas.
+
+    private void colors()
+        Implementa el resaltado de sintaxis en tiempo real:
+        - Palabras reservadas de control (SI, HAZ, ENTONCES, LOOP, A): AZUL
+        - Tipos de datos (INT, DEC, CAD): VERDE
+        - Entrada/Salida (RET, ETD, SLD): ROJO
+        - Texto normal: NEGRO
+        
+        Utiliza un DefaultStyledDocument personalizado que detecta cambios
+        en el texto y aplica colores según patrones de palabras reservadas.
+
+    private int findLastNonWordChar(String text, int index)
+        Encuentra el último carácter no alfanumérico antes de una posición
+        dada. Utilizado para delimitar palabras en el resaltado de sintaxis.
+
+    private int findFirstNonWordChar(String text, int index)
+        Encuentra el primer carácter no alfanumérico después de una posición
+        dada. Utilizado para delimitar palabras en el resaltado de sintaxis.
+
+    private void btnNuevoActionPerformed(ActionEvent evt)
+        Crea un nuevo archivo. Si hay cambios sin guardar, pregunta al usuario
+        si desea guardarlos.
+
+    private void btnAbrirActionPerformed(ActionEvent evt)
+        Abre un archivo .mole existente. Si hay cambios sin guardar, pregunta
+        al usuario si desea guardarlos antes de abrir.
+
+    private void btnGuardarActionPerformed(ActionEvent evt)
+        Guarda el archivo actual. Si no hay archivo asociado, muestra un
+        diálogo para seleccionar la ubicación.
+
+    private void btnTokensActionPerformed(ActionEvent evt)
+        Realiza el análisis léxico del código y muestra todos los tokens
+        encontrados en el área de salida, incluyendo tipo, lexema, línea y
+        columna.
+
+    private void btnCompilarActionPerformed(ActionEvent evt)
+        Ejecuta el proceso completo de compilación:
+        1. Obtiene el código del editor
+        2. Crea un Lexer y obtiene los tokens
+        3. Crea un Parser con un Output personalizado
+        4. Ejecuta parseProgram()
+        5. Muestra los resultados o errores en el área de salida
+        
+        Si la compilación es exitosa, muestra "Compilación léxica y sintáctica
+        exitosa." junto con cualquier salida de SLD().
+
+    private void jtpCodeKeyReleased(KeyEvent evt)
+        Detecta cuando se escribe en el editor. Si se detecta un cambio y
+        el título no contiene '*', añade '*' al título para indicar que hay
+        cambios sin guardar.
+
+    public String getCodigoTexto()
+        Obtiene el texto completo del editor de código.
+
+    public void setCodigoTexto(String texto)
+        Establece el texto en el editor de código.
+
+    public void clearAllComp()
+        Limpia el área de salida de compilación.
+
+    public static void main(String[] args)
+        Método principal que:
+        1. Configura el Look and Feel "Nimbus" si está disponible
+        2. Crea y muestra la ventana IDE en el Event Dispatch Thread
+
+CARACTERÍSTICAS ESPECIALES:
+    - Resaltado de sintaxis en tiempo real
+    - Numeración de líneas con resaltado de la línea actual
+    - Indicador visual de cambios sin guardar (asterisco en el título)
+    - Manejo de errores con mensajes descriptivos
+
+--------------------------------------------------------------------------------
+
+3.3. LEXER.JAVA
+---------------
+Ubicación: src/compilador/Lexer.java
+Líneas: 203
+
+DESCRIPCIÓN:
+    Analizador léxico que convierte el código fuente en una secuencia de
+    tokens. Implementa un autómata finito determinista para reconocer
+    diferentes tipos de lexemas.
+
+ATRIBUTOS:
+    - input (String): Código fuente a analizar
+    - length (int): Longitud del código fuente
+    - index (int): Posición actual en el código (índice)
+    - line (int): Número de línea actual (inicia en 1)
+    - col (int): Número de columna actual (inicia en 1)
+    - KEYWORDS (Map<String, TokenType>): Mapa estático de palabras reservadas
+
+PALABRAS RESERVADAS RECONOCIDAS:
+    - SI, ENTONCES, HAZ, LOOP, A (control de flujo)
+    - INT, DEC, CAD (tipos de datos)
+    - RET, ETD, SLD (entrada/salida y retorno)
+
+MÉTODOS PRINCIPALES:
+
+    public Lexer(String input)
+        Constructor que inicializa el analizador con el código fuente.
+        Si input es null, se trata como cadena vacía.
+
+    public List<Token> scanAll()
+        Analiza todo el código fuente y retorna una lista completa de tokens.
+        Continúa hasta encontrar el token EOF (fin de archivo).
+
+    public Token nextToken()
+        Método principal de análisis. Determina el siguiente token según el
+        carácter actual:
+        
+        - Cadenas: Detecta comillas dobles (") y procesa el contenido,
+          incluyendo secuencias de escape (\")
+        - Números: Reconoce enteros y decimales (con punto)
+        - Identificadores: Letras, dígitos y guiones bajos (no pueden empezar
+          con dígito)
+        - Operadores: +, -, *, /, =, ==, !=, <, <=, >, >=
+        - Delimitadores: (, ), {, }, ,, ;
+        - Comentarios: // (ignorados)
+        - Espacios en blanco: ignorados
+        
+        Retorna un Token con tipo, lexema, línea y columna.
+
+    private void skipWhitespaceAndComments()
+        Avanza el índice saltando espacios en blanco, tabs, retornos de
+        carro y comentarios de línea (//). Actualiza line y col apropiadamente.
+
+    private char peek()
+        Retorna el carácter en la posición actual sin avanzar el índice.
+
+    private void advance()
+        Avanza el índice en una posición y actualiza line y col. Si encuentra
+        un salto de línea (\n), incrementa line y reinicia col a 1.
+
+    private boolean match(char expected)
+        Verifica si el carácter actual coincide con expected. Si coincide,
+        avanza el índice y retorna true; si no, retorna false sin avanzar.
+
+REGLAS DE RECONOCIMIENTO:
+    - Identificadores: empiezan con letra o '_', seguidos de letras, dígitos o '_'
+    - Enteros: secuencia de uno o más dígitos
+    - Decimales: dígitos seguidos de un punto y más dígitos
+    - Cadenas: texto entre comillas dobles, con soporte para escape de comillas
+    - Operadores de dos caracteres tienen prioridad sobre los de un carácter
+      (ej: == tiene prioridad sobre =)
+
+MANEJO DE ERRORES:
+    - Caracteres desconocidos se convierten en tokens UNKNOWN
+    - Cadenas sin cerrar se marcan como UNKNOWN con el contenido parcial
+
+--------------------------------------------------------------------------------
+
+3.4. PARSER.JAVA
+----------------
+Ubicación: src/compilador/Parser.java
+Líneas: 284
+
+DESCRIPCIÓN:
+    Analizador sintáctico que verifica la estructura gramatical del código
+    y evalúa expresiones. Implementa un parser descendente recursivo con
+    evaluación inmediata de expresiones.
+
+ATRIBUTOS:
+    - tokens (List<Token>): Lista de tokens generada por el Lexer
+    - pos (int): Posición actual en la lista de tokens
+    - out (Output): Interfaz para salida de datos (puede ser null)
+    - env (Map<String, Object>): Tabla de símbolos (variables y sus valores)
+
+GRAMÁTICA IMPLEMENTADA (BNF simplificado):
+    Programa       := (Declaración | Sentencia)* EOF
+    Declaración    := (INT | DEC | CAD) IDENT ('=' Expresión)? ';'
+    Sentencia      := Asignación ';'
+                    | SLD '(' Expresión ')' ';'
+                    | SI '(' Expresión ')' ENTONCES (Bloque | Sentencia)
+                    | ';'
+    Bloque         := '{' (Declaración | Sentencia)* '}'
+    Expresión      := Igualdad
+    Igualdad       := Comparación (('==' | '!=') Comparación)*
+    Comparación    := Término (('<' | '<=' | '>' | '>=') Término)*
+    Término        := Factor (('+' | '-') Factor)*
+    Factor         := Unario (('*' | '/') Unario)*
+    Unario         := ('+' | '-') Unario | Primario
+    Primario       := INTEGER | DECIMAL | STRING | IDENT | '(' Expresión ')'
+
+MÉTODOS PRINCIPALES:
+
+    public Parser(List<Token> tokens)
+        Constructor que inicializa el parser sin Output (solo análisis).
+
+    public Parser(List<Token> tokens, Output out)
+        Constructor completo que permite especificar un Output para SLD().
+
+    public void parseProgram()
+        Método principal que analiza el programa completo. Intenta parsear
+        declaraciones o sentencias hasta encontrar EOF. Si falla, sincroniza
+        hasta el siguiente ';' para continuar el análisis.
+
+    private boolean declaration()
+        Parsea una declaración de variable:
+        - Reconoce INT, DEC o CAD
+        - Requiere un identificador
+        - Opcionalmente una asignación con '='
+        - Debe terminar con ';'
+        - Almacena la variable en env con coerción de tipo según el tipo
+          declarado
+
+    private boolean statement()
+        Parsea una sentencia:
+        - SI (condición) ENTONCES bloque/sentencia
+        - SLD(expresión);
+        - Asignación: ident = expresión;
+        - Sentencia vacía: ';'
+        
+        Retorna true si reconoce una sentencia válida.
+
+    private void block()
+        Parsea un bloque de código entre llaves { } o una sentencia simple
+        si no hay llaves.
+
+    private Object expression()
+        Inicia el análisis de expresiones, delegando a equality().
+
+    private Object equality()
+        Evalúa operadores de igualdad (==, !=) con asociatividad izquierda.
+
+    private Object comparison()
+        Evalúa operadores de comparación (<, <=, >, >=) con asociatividad
+        izquierda. Convierte operandos a números.
+
+    private Object term()
+        Evalúa operadores de suma y resta (+, -) con asociatividad izquierda.
+        Si alguno de los operandos es String, realiza concatenación.
+
+    private Object factor()
+        Evalúa operadores de multiplicación y división (*, /) con
+        asociatividad izquierda.
+
+    private Object unary()
+        Evalúa operadores unarios (+ y -). El menos unario invierte el signo
+        de números.
+
+    private Object primary()
+        Evalúa literales y expresiones entre paréntesis:
+        - INTEGER: convierte a Double
+        - DECIMAL: convierte a Double
+        - STRING: retorna el lexema
+        - IDENT: busca en env, lanza error si no existe
+        - (expresión): evalúa la expresión interna
+
+MÉTODOS DE UTILIDAD:
+
+    private boolean match(TokenType type)
+        Verifica si el token actual coincide con type. Si coincide, avanza
+        y retorna true.
+
+    private boolean check(TokenType type)
+        Verifica si el token actual coincide con type sin avanzar.
+
+    private boolean checkNext(TokenType type)
+        Verifica si el siguiente token coincide con type.
+
+    private Token advance()
+        Avanza a la siguiente posición y retorna el token anterior.
+
+    private Token peek()
+        Retorna el token actual sin avanzar.
+
+    private Token prev()
+        Retorna el token anterior.
+
+    private void consume(TokenType type, String message)
+        Verifica que el token actual sea del tipo esperado. Si no lo es,
+        lanza SyntaxError con el mensaje.
+
+    private Token consumeAndReturn(TokenType type, String message)
+        Similar a consume(), pero retorna el token consumido.
+
+    private SyntaxError error(Token token, String message)
+        Crea una excepción SyntaxError con mensaje, línea y columna.
+
+    private void synchronizeToSemicolon()
+        Método de recuperación de errores. Avanza tokens hasta encontrar
+        ';' o EOF para continuar el análisis.
+
+MÉTODOS DE EVALUACIÓN:
+
+    private Object applyEquality(Object a, Object b, TokenType op)
+        Evalúa == y !=. Convierte ambos operandos a String y compara.
+
+    private Object applyComparison(Object a, Object b, TokenType op)
+        Evalúa <, <=, >, >=. Convierte ambos operandos a números.
+
+    private Object applyAddSub(Object a, Object b, TokenType op)
+        Evalúa + y -:
+        - Si alguno es String, + realiza concatenación
+        - En otro caso, operación numérica
+
+    private Object applyMulDiv(Object a, Object b, TokenType op)
+        Evalúa * y /. Convierte operandos a números.
+
+    private String toStringVal(Object v)
+        Convierte un valor a String:
+        - null -> "null"
+        - Double: si es entero, muestra sin decimales; si no, con decimales
+        - Otros: String.valueOf()
+
+    private double toNumber(Object v)
+        Convierte un valor a número (double). Si falla, retorna NaN.
+
+    private long toInt(Object v)
+        Convierte un valor a entero (long). Si falla, retorna 0.
+
+CARACTERÍSTICAS:
+    - Precedencia de operadores correcta (PEMDAS)
+    - Asociatividad izquierda para operadores binarios
+    - Coerción de tipos automática
+    - Tabla de símbolos global simple
+    - Recuperación de errores básica (sincronización)
+
+--------------------------------------------------------------------------------
+
+3.5. TOKEN.JAVA
+---------------
+Ubicación: src/compilador/Token.java
+Líneas: 23
+
+DESCRIPCIÓN:
+    Clase inmutable que representa un token del análisis léxico. Un token
+    contiene información sobre un elemento léxico del código fuente.
+
+ATRIBUTOS (todos final):
+    - type (TokenType): Tipo del token (INTEGER, IDENT, KW_SI, etc.)
+    - lexeme (String): Secuencia de caracteres que forman el token
+    - line (int): Número de línea donde aparece el token (1-indexed)
+    - column (int): Número de columna donde aparece el token (1-indexed)
+
+CONSTRUCTOR:
+    public Token(TokenType type, String lexeme, int line, int column)
+        Crea un nuevo token con toda su información.
+
+MÉTODOS:
+    @Override
+    public String toString()
+        Retorna una representación en String del token en el formato:
+        "Tipo(lexema) @línea:columna"
+        Ejemplo: "KW_SI(SI) @5:10"
+
+USO:
+    Los tokens son generados por el Lexer y consumidos por el Parser.
+    La información de línea y columna es crucial para reportar errores
+    precisos al usuario.
+
+--------------------------------------------------------------------------------
+
+3.6. TOKENTYPE.JAVA
+-------------------
+Ubicación: src/compilador/TokenType.java
+Líneas: 38
+
+DESCRIPCIÓN:
+    Enum que define todos los tipos de tokens posibles en el lenguaje MOLE.
+
+VALORES DEL ENUM:
+
+    LITERALES:
+    - EOF: Fin de archivo
+    - INTEGER: Número entero (ej: 42)
+    - DECIMAL: Número decimal (ej: 3.14)
+    - STRING: Cadena de texto (ej: "hola")
+
+    IDENTIFICADORES Y PALABRAS CLAVE:
+    - IDENT: Identificador de variable o función
+    - KW_SI: Palabra reservada SI
+    - KW_ENTONCES: Palabra reservada ENTONCES
+    - KW_HAZ: Palabra reservada HAZ
+    - KW_LOOP: Palabra reservada LOOP
+    - KW_A: Palabra reservada A
+    - KW_INT: Tipo de dato entero
+    - KW_DEC: Tipo de dato decimal
+    - KW_CAD: Tipo de dato cadena
+    - KW_RET: Palabra reservada RET (retorno)
+    - KW_ETD: Palabra reservada ETD (entrada)
+    - KW_SLD: Palabra reservada SLD (salida)
+
+    OPERADORES ARITMÉTICOS:
+    - PLUS: +
+    - MINUS: -
+    - STAR: *
+    - SLASH: /
+
+    OPERADORES DE ASIGNACIÓN Y COMPARACIÓN:
+    - ASSIGN: =
+    - EQUAL: ==
+    - NOT_EQUAL: !=
+    - LT: <
+    - LTE: <=
+    - GT: >
+    - GTE: >=
+
+    DELIMITADORES:
+    - LPAREN: (
+    - RPAREN: )
+    - LBRACE: {
+    - RBRACE: }
+    - COMMA: ,
+    - SEMICOLON: ;
+
+    MISCELÁNEO:
+    - UNKNOWN: Token desconocido (error léxico)
+
+USO:
+    El Lexer asigna un TokenType a cada token que genera. El Parser utiliza
+    estos tipos para determinar qué regla gramatical aplicar.
+
+--------------------------------------------------------------------------------
+
+3.7. SYNTAXERROR.JAVA
+---------------------
+Ubicación: src/compilador/SyntaxError.java
+Líneas: 15
+
+DESCRIPCIÓN:
+    Excepción personalizada que representa un error sintáctico en el código.
+    Extiende RuntimeException y contiene información sobre la ubicación del
+    error.
+
+ATRIBUTOS (todos final):
+    - line (int): Número de línea donde ocurrió el error (1-indexed)
+    - column (int): Número de columna donde ocurrió el error (1-indexed)
+
+CONSTRUCTOR:
+    public SyntaxError(String message, int line, int column)
+        Crea una excepción con mensaje descriptivo y ubicación del error.
+        El mensaje se pasa al constructor de RuntimeException.
+
+USO:
+    El Parser lanza SyntaxError cuando encuentra una construcción sintáctica
+    inválida. La IDE captura estas excepciones y muestra mensajes de error
+    formateados al usuario.
+
+EJEMPLO DE MENSAJE:
+    "Se esperaba ';' al final de la declaración cerca de 'x'"
+
+--------------------------------------------------------------------------------
+
+3.8. OUTPUT.JAVA
+----------------
+Ubicación: src/compilador/Output.java
+Líneas: 8
+
+DESCRIPCIÓN:
+    Interfaz funcional simple para abstraer la salida de datos. Permite
+    que el Parser envíe texto sin conocer los detalles de implementación.
+
+MÉTODOS:
+    void println(String text)
+        Imprime una línea de texto seguida de un salto de línea.
+
+IMPLEMENTACIONES:
+    - En IDE.java se crea una implementación anónima que acumula el texto
+      en un StringBuilder para mostrarlo en el área de salida.
+
+USO:
+    Permite desacoplar el Parser de la interfaz gráfica, facilitando
+    pruebas y posibles implementaciones futuras (archivo, consola, etc.).
+
+--------------------------------------------------------------------------------
+
+3.9. NUMEROLINEA.JAVA
+---------------------
+Ubicación: src/compilador/NumeroLinea.java
+Líneas: 463
+
+DESCRIPCIÓN:
+    Componente Swing personalizado que muestra números de línea junto a un
+    JTextComponent. Implementa CaretListener, DocumentListener y
+    PropertyChangeListener para actualizarse automáticamente cuando cambia
+    el contenido o la posición del cursor.
+
+HERENCIA E INTERFACES:
+    - Extiende: JPanel
+    - Implementa: CaretListener, DocumentListener, PropertyChangeListener
+
+ATRIBUTOS PRINCIPALES:
+    - component (JTextComponent): Componente de texto asociado
+    - updateFont (boolean): Si actualizar la fuente automáticamente
+    - borderGap (int): Espacio del borde (default: 5)
+    - currentLineForeground (Color): Color para la línea actual (default: RED)
+    - digitAlignment (float): Alineación de dígitos (LEFT, CENTER, RIGHT)
+    - minimumDisplayDigits (int): Mínimo de dígitos a mostrar (default: 3)
+    - lastDigits, lastHeight, lastLine: Cache para optimización
+    - fonts (HashMap<String, FontMetrics>): Cache de métricas de fuentes
+
+CONSTANTES:
+    - LEFT = 0.0f
+    - CENTER = 0.5f
+    - RIGHT = 1.0f
+
+MÉTODOS PRINCIPALES:
+
+    public NumeroLinea(JTextComponent component)
+        Constructor que inicializa con 3 dígitos mínimos.
+
+    public NumeroLinea(JTextComponent component, int minimumDisplayDigits)
+        Constructor completo que permite especificar dígitos mínimos.
+
+    private void setPreferredWidth()
+        Calcula el ancho preferido basado en el número de líneas del documento.
+        Se actualiza cuando cambia el número de dígitos necesarios.
+
+    @Override
+    public void paintComponent(Graphics g)
+        Dibuja los números de línea en el área visible. Resalta la línea
+        actual con un color diferente.
+
+    private boolean isCurrentLine(int rowStartOffset)
+        Determina si una línea es la línea actual (donde está el cursor).
+
+    protected String getTextLineNumber(int rowStartOffset)
+        Obtiene el número de línea como String. Retorna "" para líneas
+        envueltas (wrapped).
+
+    private int getOffsetX(int availableWidth, int stringWidth)
+        Calcula la posición X para alinear el número según digitAlignment.
+
+    private int getOffsetY(int rowStartOffset, FontMetrics fontMetrics)
+        Calcula la posición Y basada en la altura de la línea y el descent
+        de la fuente.
+
+    @Override
+    public void caretUpdate(CaretEvent e)
+        Se ejecuta cuando cambia la posición del cursor. Actualiza el
+        resaltado de la línea actual.
+
+    @Override
+    public void changedUpdate(DocumentEvent e)
+    @Override
+    public void insertUpdate(DocumentEvent e)
+    @Override
+    public void removeUpdate(DocumentEvent e)
+        Se ejecutan cuando cambia el documento. Actualizan el ancho y
+        repintan si es necesario.
+
+    @Override
+    public void propertyChange(PropertyChangeEvent evt)
+        Se ejecuta cuando cambia la fuente del componente. Actualiza la
+        fuente del numerador si updateFont es true.
+
+MÉTODOS GETTER/SETTER:
+    - getUpdateFont() / setUpdateFont(boolean)
+    - getBorderGap() / setBorderGap(int)
+    - getCurrentLineForeground() / setCurrentLineForeground(Color)
+    - getDigitAlignment() / setDigitAlignment(float)
+    - getMinimumDisplayDigits() / setMinimumDisplayDigits(int)
+
+CARACTERÍSTICAS:
+    - Actualización automática al cambiar el contenido
+    - Resaltado de la línea actual
+    - Soporte para líneas envueltas
+    - Optimización mediante cache de métricas
+    - Alineación configurable de dígitos
+
+USO:
+    Se añade al rowHeaderView de un JScrollPane que contiene el editor
+    de código para mostrar números de línea en la columna izquierda.
+
+--------------------------------------------------------------------------------
+
+3.10. DIRECTORIO.JAVA
+---------------------
+Ubicación: src/compilador/Directorio.java
+Líneas: 409
+
+DESCRIPCIÓN:
+    Clase que gestiona todas las operaciones de archivos del IDE: abrir,
+    guardar, crear nuevo, importar. Maneja diálogos de confirmación cuando
+    hay cambios sin guardar y valida extensiones de archivo.
+
+ATRIBUTOS:
+    - selecFile (JFileChooser): Selector de archivos reutilizable
+    - file (File): Archivo actualmente abierto (puede ser null)
+    - options (String[]): Opciones para diálogos de confirmación
+
+MÉTODOS PRINCIPALES:
+
+    public String getTextFile(File file)
+        Lee el contenido completo de un archivo como String usando UTF-8.
+        Retorna null si hay error.
+
+    public boolean saveFile(File archivo, String text)
+        Guarda un String en un archivo. Retorna true si tiene éxito, false
+        si hay error.
+
+    public boolean guardarEditNuevo(File fileG, JFileChooser selecFileG, IDE compF)
+        Maneja la lógica de guardado antes de crear un nuevo archivo:
+        - Si hay cambios sin guardar (título contiene '*'), pregunta al usuario
+        - Si hay archivo seleccionado, guarda en ese archivo
+        - Si no hay archivo, muestra diálogo para guardar como
+        - Valida extensión .mole y nombre válido
+        - Pregunta antes de sobreescribir archivos existentes
+        
+        Retorna true si se puede proceder con "Nuevo", false si el usuario
+        cancela.
+
+    public boolean guardarEditAbrir(File fileG, JFileChooser selecFileG, IDE compF)
+        Similar a guardarEditNuevo(), pero para la operación "Abrir".
+        Si el usuario descarta cambios, limpia el editor.
+
+    public void guardarArch(File file, IDE compF)
+        Guarda el archivo y actualiza el título de la ventana. Muestra
+        mensaje de error si falla.
+
+    public void Nuevo(IDE compF)
+        Crea un nuevo archivo:
+        - Si hay cambios sin guardar, llama a guardarEditNuevo()
+        - Limpia el editor y resetea el título a "[#Compilador]"
+        - Resetea el selector de archivos
+
+    public boolean Abrir(IDE compF)
+        Abre un archivo .mole:
+        - Si hay cambios sin guardar, llama a guardarEditAbrir()
+        - Muestra diálogo de selección de archivo
+        - Valida extensión .mole
+        - Lee el archivo y lo muestra en el editor
+        - Actualiza el título con el nombre del archivo
+        - Retorna true si se abrió correctamente, false si se canceló
+
+    public boolean Importar(IDE compF)
+        Similar a Abrir(), pero sin validar extensión (permite importar
+        cualquier archivo de texto).
+
+    public boolean Guardar(IDE compF)
+        Guarda el archivo actual:
+        - Si hay archivo asociado, guarda directamente
+        - Si no hay archivo, muestra diálogo "Guardar como"
+        - Valida extensión .mole y nombre válido
+        - Pregunta antes de sobreescribir
+        - Retorna true si se guardó, false si se canceló
+
+    public void guardarC(IDE compF)
+        "Guardar como": siempre muestra diálogo para seleccionar ubicación
+        y nombre. Valida extensión .mole.
+
+VALIDACIONES:
+    - Extensión de archivo debe ser .mole (excepto en Importar)
+    - Nombre de archivo no puede estar vacío o ser solo espacios
+    - Confirma antes de sobreescribir archivos existentes
+    - Detecta cambios sin guardar mediante '*' en el título
+
+MANEJO DE ERRORES:
+    - Archivo no encontrado: muestra mensaje de error
+    - Error de lectura/escritura: muestra mensaje de error
+    - Extensión inválida: muestra mensaje de error
+    - Nombre inválido: muestra mensaje de error
+
+CARACTERÍSTICAS:
+    - Persistencia del último directorio usado (JFileChooser)
+    - Diálogos de confirmación amigables
+    - Validación robusta de archivos
+    - Manejo de codificación UTF-8
+
+================================================================================
+4. LENGUAJE MOLE - ESPECIFICACIÓN
+================================================================================
+
+4.1. INTRODUCCIÓN
+-----------------
+MOLE es un lenguaje imperativo, minimalista y didáctico diseñado para
+demostrar conceptos básicos de compilación. Los programas se escriben en
+archivos con extensión .mole.
+
+4.2. ESTRUCTURA DE UN PROGRAMA
+-------------------------------
+Un programa MOLE es una secuencia de declaraciones y sentencias, separadas
+por punto y coma, opcionalmente agrupadas en bloques con llaves { }.
+
+4.3. TIPOS DE DATOS
+-------------------
+- INT: Enteros (números sin parte decimal)
+  Ejemplo: INT x = 10;
+
+- DEC: Decimales (números con o sin parte decimal)
+  Ejemplo: DEC y = 3.14;
+
+- CAD: Cadenas de texto
+  Ejemplo: CAD s = "Hola mundo";
+
+4.4. PALABRAS RESERVADAS
+------------------------
+CONTROL DE FLUJO:
+    - SI: Inicia una sentencia condicional
+    - ENTONCES: Introduce el bloque a ejecutar si la condición es verdadera
+    - HAZ: Reservada (no implementada)
+    - LOOP: Reservada para bucles (no implementada)
+    - A: Reservada para rangos en bucles (no implementada)
+
+TIPOS:
+    - INT, DEC, CAD: Declaración de tipos
+
+ENTRADA/SALIDA:
+    - SLD: Salida (implementada). Ejemplo: SLD("texto");
+    - ETD: Entrada (reservada, no implementada)
+    - RET: Retorno (reservada, no implementada)
+
+4.5. OPERADORES
+---------------
+ARITMÉTICOS:
+    +  (suma o concatenación)
+    -  (resta)
+    *  (multiplicación)
+    /  (división)
+
+COMPARACIÓN:
+    ==  (igualdad)
+    !=  (desigualdad)
+    <   (menor que)
+    <=  (menor o igual)
+    >   (mayor que)
+    >=  (mayor o igual)
+
+ASIGNACIÓN:
+    =   (asignación)
+
+4.6. DELIMITADORES
+------------------
+    ( )  Paréntesis (agrupación y llamadas)
+    { }  Llaves (bloques de código)
+    ,    Coma (separador, reservado para futuras funciones)
+    ;    Punto y coma (fin de sentencia)
+
+4.7. LITERALES
+--------------
+ENTEROS:
+    Secuencia de uno o más dígitos: 42, 100, 0
+
+DECIMALES:
+    Dígitos con punto decimal: 3.14, 0.5, 10.0
+
+CADENAS:
+    Texto entre comillas dobles: "Hola", "Mundo"
+    Soporte para escape: \" produce una comilla literal
+
+4.8. IDENTIFICADORES
+--------------------
+- Empiezan con letra (A-Z, a-z) o guion bajo (_)
+- Pueden contener letras, dígitos (0-9) y guiones bajos
+- No pueden empezar con dígito
+- Ejemplos válidos: x, variable1, _temp, miVariable
+- Ejemplos inválidos: 1var, var-name, var.name
+
+4.9. COMENTARIOS
+----------------
+Comentarios de línea: // hasta el final de la línea
+    Ejemplo: INT x = 10; // Esto es un comentario
+
+4.10. GRAMÁTICA FORMAL
+----------------------
+Programa       := (Declaración | Sentencia)* EOF
+
+Declaración    := (INT | DEC | CAD) IDENT ('=' Expresión)? ';'
+
+Sentencia      := Asignación ';'
+                | SLD '(' Expresión ')' ';'
+                | SI '(' Expresión ')' ENTONCES (Bloque | Sentencia)
+                | ';'
+
+Bloque         := '{' (Declaración | Sentencia)* '}'
+
+Expresión      := Igualdad
+
+Igualdad       := Comparación (('==' | '!=') Comparación)*
+
+Comparación    := Término (('<' | '<=' | '>' | '>=') Término)*
+
+Término        := Factor (('+' | '-') Factor)*
+
+Factor         := Unario (('*' | '/') Unario)*
+
+Unario         := ('+' | '-') Unario | Primario
+
+Primario       := INTEGER | DECIMAL | STRING | IDENT | '(' Expresión ')'
+
+4.11. PRECEDENCIA DE OPERADORES
+-------------------------------
+(De mayor a menor precedencia)
+1. Unarios: +, -
+2. Multiplicativos: *, /
+3. Aditivos: +, -
+4. Comparación: <, <=, >, >=
+5. Igualdad: ==, !=
+
+4.12. SEMÁNTICA
+---------------
+VARIABLES:
+    - Se declaran con un tipo (INT, DEC, CAD)
+    - Pueden inicializarse en la declaración
+    - Se pueden reasignar después
+    - Ámbito global (todas las variables son globales)
+
+COERCIÓN DE TIPOS:
+    - INT: Convierte a entero (trunca decimales)
+    - DEC: Convierte a número decimal
+    - CAD: Convierte cualquier valor a String
+    - Operador +: Si algún operando es String, concatena; si no, suma
+    - Operadores -, *, /: Convierten a números
+    - Comparadores: Convierten a números
+    - Igualdad: Compara como Strings
+
+CONDICIONALES:
+    - SI (expresión) ENTONCES bloque
+    - La expresión se evalúa; valores numéricos no nulos son verdaderos
+    - Se puede usar bloque con { } o una sentencia simple
+
+4.13. EJEMPLOS DE CÓDIGO
+------------------------
+Hola mundo:
+    SLD("Hola mundo");
+
+Variables y operaciones:
+    INT a = 2;
+    DEC b = 3.5;
+    CAD s = "Resultado: ";
+    SLD(s + (a + b));  // Imprime: Resultado: 5.5
+
+Condicional:
+    DEC x = 10.0;
+    SI (x >= 10) ENTONCES {
+        SLD("Mayor o igual que 10");
+    }
+
+Asignación posterior:
+    INT n;
+    n = 7;
+    SLD(n);
+
+Expresiones complejas:
+    INT a = 5;
+    INT b = 3;
+    DEC resultado = (a + b) * 2.5;
+    SLD(resultado);  // Imprime: 20.0
+
+================================================================================
+5. FLUJO DE COMPILACIÓN
+================================================================================
+
+5.1. PROCESO GENERAL
+---------------------
+1. USUARIO ESCRIBE CÓDIGO
+   └─> El código se escribe en jtpCode (JTextPane) de la IDE
+
+2. USUARIO PRESIONA "COMPILAR"
+   └─> Se ejecuta btnCompilarActionPerformed()
+
+3. OBTENCIÓN DEL CÓDIGO
+   └─> getCodigoTexto() obtiene el String completo del editor
+
+4. ANÁLISIS LÉXICO (Lexer)
+   └─> Se crea un Lexer con el código
+   └─> scanAll() genera una lista de Tokens
+       ├─> nextToken() analiza carácter por carácter
+       ├─> Reconoce literales, identificadores, operadores, etc.
+       └─> Retorna List<Token>
+
+5. ANÁLISIS SINTÁCTICO (Parser)
+   └─> Se crea un Parser con los tokens y un Output personalizado
+   └─> parseProgram() inicia el análisis
+       ├─> Intenta parsear declaraciones o sentencias
+       ├─> Evalúa expresiones según precedencia
+       ├─> Ejecuta SLD() enviando salida al Output
+       └─> Almacena variables en tabla de símbolos (env)
+
+6. RESULTADO
+   ├─> ÉXITO: Muestra "Compilación léxica y sintáctica exitosa." + salidas
+   └─> ERROR: Muestra mensaje con línea y columna del error
+
+5.2. FLUJO DETALLADO DEL LEXER
+-------------------------------
+1. Inicialización
+   - input = código fuente
+   - index = 0, line = 1, col = 1
+
+2. Para cada token:
+   a) skipWhitespaceAndComments()
+      - Salta espacios, tabs, \r, \n
+      - Salta comentarios //
+      - Actualiza line y col
+   
+   b) peek() obtiene el carácter actual
+   
+   c) Según el carácter:
+      - '"' → Procesa cadena (con escapes)
+      - Dígito → Procesa número (entero o decimal)
+      - Letra/_ → Procesa identificador (verifica palabras reservadas)
+      - Operador → Reconoce operador (simple o doble)
+      - Delimitador → Reconoce delimitador
+      - Otro → Token UNKNOWN
+   
+   d) advance() actualiza posición
+   
+   e) Retorna Token con type, lexeme, line, col
+
+3. Fin cuando index >= length → Token EOF
+
+5.3. FLUJO DETALLADO DEL PARSER
+--------------------------------
+1. Inicialización
+   - tokens = lista de tokens
+   - pos = 0
+   - env = tabla de símbolos vacía
+
+2. parseProgram() (bucle principal):
+   a) Mientras no sea EOF:
+      - Intenta declaration()
+      - Si falla, intenta statement()
+      - Si falla, synchronizeToSemicolon()
+   
+   b) declaration():
+      - Verifica INT/DEC/CAD
+      - Consume IDENT
+      - Si hay '=', evalúa expresión y aplica coerción
+      - Almacena en env
+      - Consume ';'
+   
+   c) statement():
+      - SI: consume SI, '(', evalúa, ')', ENTONCES, bloque
+      - SLD: consume SLD, '(', evalúa, ')', ';', envía a Output
+      - Asignación: consume IDENT, '=', evalúa, almacena, ';'
+      - Sentencia vacía: consume ';'
+   
+   d) expression() → equality():
+      - equality() → comparison():
+        - comparison() → term():
+          - term() → factor():
+            - factor() → unary():
+              - unary() → primary()
+      
+      - Evalúa según precedencia
+      - Retorna Object (Double, String, Boolean)
+
+3. Manejo de errores:
+   - consume() lanza SyntaxError si el token no coincide
+   - La IDE captura y muestra el error
+
+5.4. EVALUACIÓN DE EXPRESIONES
+--------------------------------
+Ejemplo: (a + b) * 2
+
+1. expression() → equality()
+2. equality() → comparison()
+3. comparison() → term()
+4. term() → factor()
+5. factor():
+   a) unary() → primary() → '('
+   b) expression() → ... → a + b
+   c) Retorna resultado de (a + b)
+   d) '*' → unary() → primary() → 2
+   e) applyMulDiv((a+b), 2, STAR)
+   f) Retorna (a+b) * 2
+
+================================================================================
+6. FUNCIONALIDADES DE LA INTERFAZ GRÁFICA
+================================================================================
+
+6.1. COMPONENTES PRINCIPALES
+-----------------------------
+EDITOR DE CÓDIGO (jtpCode):
+    - JTextPane con resaltado de sintaxis en tiempo real
+    - Numeración de líneas en el lado izquierdo
+    - Resaltado de la línea actual en rojo
+    - Detección automática de cambios (marca con '*' en título)
+
+ÁREA DE SALIDA (jtaCompile):
+    - JTextArea de solo lectura
+    - Muestra tokens cuando se presiona "Tokens"
+    - Muestra resultados de compilación y salidas de SLD()
+
+BOTONES:
+    - Nuevo: Crea un archivo nuevo (pregunta si hay cambios)
+    - Abrir: Abre un archivo .mole (pregunta si hay cambios)
+    - Guardar: Guarda el archivo actual (muestra diálogo si es nuevo)
+    - Tokens: Muestra el análisis léxico completo
+    - Compilar: Ejecuta análisis léxico y sintáctico
+
+6.2. RESALTADO DE SINTAXIS
+---------------------------
+IMPLEMENTACIÓN:
+    - Usa DefaultStyledDocument personalizado
+    - Sobrescribe insertString() para aplicar colores al escribir
+    - Detecta palabras completas usando findLastNonWordChar() y
+      findFirstNonWordChar()
+    - Aplica AttributeSet con colores según el tipo de palabra
+
+COLORES:
+    - Control (SI, HAZ, ENTONCES, LOOP, A): RGB(0, 73, 227) - Azul
+    - Tipos (INT, DEC, CAD): RGB(36, 122, 0) - Verde
+    - E/S (RET, ETD, SLD): RGB(177, 0, 33) - Rojo
+    - Texto normal: RGB(0, 0, 0) - Negro
+
+6.3. NUMERACIÓN DE LÍNEAS
+--------------------------
+CARACTERÍSTICAS:
+    - Se actualiza automáticamente al cambiar el contenido
+    - Muestra números alineados a la derecha
+    - Resalta la línea actual en rojo
+    - Ajusta el ancho según el número de líneas
+    - Soporta líneas envueltas (wrapped lines)
+
+IMPLEMENTACIÓN:
+    - Componente NumeroLinea en el rowHeaderView del JScrollPane
+    - Escucha cambios en el documento y posición del cursor
+    - Repinta solo el área visible para eficiencia
+
+6.4. GESTIÓN DE ARCHIVOS
+-------------------------
+OPERACIONES:
+    - Nuevo: Limpia el editor y resetea el estado
+    - Abrir: Carga un archivo .mole en el editor
+    - Guardar: Guarda en el archivo actual o muestra "Guardar como"
+    - Validación: Solo acepta archivos .mole (excepto Importar)
+
+DIÁLOGOS:
+    - Confirmación antes de descartar cambios
+    - Confirmación antes de sobreescribir archivos
+    - Validación de nombres de archivo
+    - Mensajes de error descriptivos
+
+6.5. INDICADORES VISUALES
+-------------------------
+- Título de ventana:
+  - "[#Compilador]": Archivo nuevo sin cambios
+  - "[#Compilador]*": Archivo nuevo con cambios sin guardar
+  - "nombre.mole": Archivo abierto sin cambios
+  - "nombre.mole*": Archivo abierto con cambios sin guardar
+
+================================================================================
+7. DETALLES TÉCNICOS Y ARQUITECTURA
+================================================================================
+
+7.1. ARQUITECTURA GENERAL
+--------------------------
+El proyecto sigue una arquitectura de capas:
+
+    CAPA DE PRESENTACIÓN (IDE.java)
+        └─> Maneja la interfaz gráfica y eventos del usuario
+
+    CAPA DE ANÁLISIS (Lexer.java, Parser.java)
+        └─> Procesa el código fuente y genera resultados
+
+    CAPA DE MODELO (Token.java, TokenType.java, SyntaxError.java)
+        └─> Representa los datos del sistema
+
+    CAPA DE UTILIDADES (Directorio.java, NumeroLinea.java, Output.java)
+        └─> Proporciona funcionalidades auxiliares
+
+7.2. PATRONES DE DISEÑO
+-----------------------
+OBSERVER PATTERN:
+    - NumeroLinea implementa listeners para detectar cambios
+    - IDE escucha eventos de teclado y botones
+
+STRATEGY PATTERN:
+    - Output interface permite diferentes implementaciones de salida
+
+FACTORY PATTERN (implícito):
+    - Lexer crea Tokens
+    - Parser crea SyntaxErrors
+
+7.3. MANEJO DE MEMORIA
+----------------------
+- Los tokens se generan completamente antes del parsing (puede ser
+  ineficiente para archivos muy grandes, pero suficiente para el propósito
+  didáctico)
+- La tabla de símbolos (env) es un HashMap simple
+- El resaltado de sintaxis procesa todo el texto en cada inserción
+  (podría optimizarse para grandes archivos)
+
+7.4. CODIFICACIÓN DE CARACTERES
+--------------------------------
+- Los archivos se leen y escriben en UTF-8
+- El editor de Swing maneja Unicode automáticamente
+
+7.5. RECUPERACIÓN DE ERRORES
+----------------------------
+- El Lexer marca caracteres desconocidos como UNKNOWN pero continúa
+- El Parser sincroniza hasta ';' cuando encuentra un error, permitiendo
+  continuar el análisis del resto del programa
+- Los errores se reportan con línea y columna precisas
+
+7.6. LIMITACIONES ACTUALES
+---------------------------
+- No hay verificación de tipos estricta (coerción automática)
+- No hay funciones ni procedimientos
+- No hay bucles implementados
+- No hay entrada de datos (ETD)
+- Ámbito global único (no hay variables locales)
+- No hay manejo de excepciones en tiempo de ejecución (solo sintácticas)
+
+7.7. POSIBLES MEJORAS
+---------------------
+- Análisis semántico más estricto
+- Generación de código intermedio o ejecución más completa
+- Optimización del resaltado de sintaxis para archivos grandes
+- Autocompletado de código
+- Búsqueda y reemplazo
+- Múltiples pestañas de archivos
+- Depurador básico
+
+================================================================================
+8. EJEMPLOS DE USO
+================================================================================
+
+8.1. EJEMPLO BÁSICO: HOLA MUNDO
+---------------------------------
+Código:
+    SLD("Hola mundo");
+
+Flujo:
+    1. Lexer genera: KW_SLD(SLD), LPAREN((), STRING("Hola mundo"), RPAREN()),
+       SEMICOLON(;), EOF
+    2. Parser reconoce: statement() → SLD → evalúa expresión → envía a Output
+    3. IDE muestra: "Hola mundo\n\nCompilación léxica y sintáctica exitosa."
+
+8.2. EJEMPLO: VARIABLES Y OPERACIONES
+--------------------------------------
+Código:
+    INT a = 10;
+    INT b = 20;
+    SLD(a + b);
+
+Flujo:
+    1. Lexer genera tokens para cada línea
+    2. Parser:
+       - declaration(): INT a = 10; → env["a"] = 10.0
+       - declaration(): INT b = 20; → env["b"] = 20.0
+       - statement(): SLD(a + b)
+         * expression() → equality() → ... → primary() → IDENT "a"
+         * Obtiene env["a"] = 10.0
+         * '+' → primary() → IDENT "b"
+         * Obtiene env["b"] = 20.0
+         * applyAddSub(10.0, 20.0, PLUS) → 30.0
+         * envía "30.0" a Output
+    3. IDE muestra: "30.0\n\nCompilación léxica y sintáctica exitosa."
+
+8.3. EJEMPLO: CONDICIONAL
+--------------------------
+Código:
+    INT x = 15;
+    SI (x > 10) ENTONCES {
+        SLD("x es mayor que 10");
+    }
+
+Flujo:
+    1. Lexer genera tokens
+    2. Parser:
+       - declaration(): INT x = 15; → env["x"] = 15.0
+       - statement(): SI (x > 10) ENTONCES { ... }
+         * expression() → comparison()
+           - term() → factor() → unary() → primary() → IDENT "x"
+           - Obtiene env["x"] = 15.0
+           - '>' → term() → ... → 10.0
+           - applyComparison(15.0, 10.0, GT) → true
+         * block(): { SLD(...) }
+           - statement(): SLD("x es mayor que 10")
+             * Evalúa expresión → "x es mayor que 10"
+             * envía a Output
+    3. IDE muestra: "x es mayor que 10\n\nCompilación léxica y sintáctica exitosa."
+
+8.4. EJEMPLO: ERROR SINTÁCTICO
+-------------------------------
+Código:
+    INT x = 10
+    SLD(x);
+
+Flujo:
+    1. Lexer genera tokens correctamente
+    2. Parser:
+       - declaration(): INT x = 10
+         * consume(SEMICOLON) → Error: no hay ';'
+         * Lanza SyntaxError: "Se esperaba ';' al final de la declaración
+           cerca de 'SLD'"
+    3. IDE muestra: "Error de sintaxis en línea 2, columna 1:\nSe esperaba
+       ';' al final de la declaración cerca de 'SLD'"
+
+8.5. EJEMPLO: EXPRESIÓN COMPLEJA
+---------------------------------
+Código:
+    INT a = 5;
+    INT b = 3;
+    DEC resultado = (a + b) * 2.5;
+    SLD(resultado);
+
+Flujo:
+    1. Lexer genera tokens
+    2. Parser:
+       - declaration(): INT a = 5;
+       - declaration(): INT b = 3;
+       - declaration(): DEC resultado = (a + b) * 2.5;
+         * expression() evalúa:
+           - primary() → '('
+           - expression() → a + b = 8.0
+           - primary() → ')'
+           - '*' → 2.5
+           - applyMulDiv(8.0, 2.5, STAR) → 20.0
+         * Coerción DEC → 20.0
+         * env["resultado"] = 20.0
+       - statement(): SLD(resultado)
+         * Obtiene env["resultado"] = 20.0
+         * toStringVal(20.0) → "20.0"
+         * envía a Output
+    3. IDE muestra: "20.0\n\nCompilación léxica y sintáctica exitosa."
+
+================================================================================
+                                FIN DE LA DOCUMENTACIÓN
+================================================================================
+
+Esta documentación cubre todos los aspectos del Compilador MOLE, incluyendo
+la estructura del código, el funcionamiento de cada componente, la
+especificación del lenguaje y ejemplos prácticos de uso.
+
+Para más información sobre la sintaxis del lenguaje, consultar el archivo
+LENGUAJE_MOLE.txt incluido en el proyecto.
+

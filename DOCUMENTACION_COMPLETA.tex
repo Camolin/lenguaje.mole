@@ -1,0 +1,1481 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+
+\geometry{margin=2.5cm}
+
+% Configuración de colores para código
+\definecolor{codeblue}{RGB}{0, 73, 227}
+\definecolor{codegreen}{RGB}{36, 122, 0}
+\definecolor{codered}{RGB}{177, 0, 33}
+\definecolor{codegray}{RGB}{128, 128, 128}
+\definecolor{backcolour}{RGB}{245, 245, 245}
+
+% Configuración de listings
+\lstset{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegray},
+    keywordstyle=\color{codeblue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codered},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    frame=single,
+    language=Java
+}
+
+% Formato de secciones
+\titleformat{\section}
+{\Large\bfseries}
+{}
+{0em}
+{}[\titlerule]
+
+\titleformat{\subsection}
+{\large\bfseries}
+{}
+{0em}
+{}
+
+% Metadatos del documento
+\title{Documentación Completa del Compilador MOLE}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{DESCRIPCIÓN GENERAL DEL PROYECTO}
+
+El Compilador MOLE es una aplicación Java que implementa un entorno de desarrollo integrado (IDE) para el lenguaje de programación MOLE. El proyecto incluye:
+
+\begin{itemize}
+    \item Un analizador léxico (Lexer) que convierte el código fuente en tokens
+    \item Un analizador sintáctico (Parser) que verifica la estructura gramatical
+    \item Una interfaz gráfica (IDE) con resaltado de sintaxis y numeración de líneas
+    \item Gestión de archivos con extensión .mole
+    \item Sistema de evaluación de expresiones con soporte para tipos INT, DEC y CAD
+\end{itemize}
+
+El lenguaje MOLE es un lenguaje imperativo minimalista diseñado con fines didácticos para demostrar los conceptos básicos de compilación.
+
+\section{ESTRUCTURA DEL PROYECTO}
+
+\begin{verbatim}
+compilador/
+├── src/compilador/
+│   ├── Compilador.java          - Clase principal (punto de entrada)
+│   ├── IDE.java                 - Interfaz gráfica principal
+│   ├── Lexer.java               - Analizador léxico
+│   ├── Parser.java              - Analizador sintáctico y evaluador
+│   ├── Token.java               - Representación de tokens
+│   ├── TokenType.java           - Enum con tipos de tokens
+│   ├── SyntaxError.java         - Excepción para errores sintácticos
+│   ├── Output.java              - Interfaz para salida de datos
+│   ├── NumeroLinea.java         - Componente para numeración de líneas
+│   ├── Directorio.java          - Gestión de archivos
+│   └── icons/                   - Recursos de iconos
+├── build/                       - Archivos compilados (.class)
+├── LENGUAJE_MOLE.txt            - Especificación del lenguaje
+└── build.xml                    - Script de construcción
+\end{verbatim}
+
+\section{DOCUMENTACIÓN DE CLASES}
+
+\subsection{Compilador.java}
+\textbf{Ubicación:} \texttt{src/compilador/Compilador.java}\\
+\textbf{Líneas:} 21
+
+\subsubsection{Descripción}
+Clase principal del proyecto que contiene el método main. Actualmente está vacía (solo tiene la estructura básica), ya que la ejecución real se realiza desde IDE.java.
+
+\subsubsection{Métodos}
+\begin{itemize}
+    \item \texttt{main(String[] args)}: Punto de entrada estándar de la aplicación (actualmente sin implementación).
+\end{itemize}
+
+\subsubsection{Notas}
+Esta clase puede ser utilizada como punto de entrada alternativo o para inicialización de componentes del sistema antes de abrir la IDE.
+
+\subsection{IDE.java}
+\textbf{Ubicación:} \texttt{src/compilador/IDE.java}\\
+\textbf{Líneas:} 366
+
+\subsubsection{Descripción}
+Clase principal que implementa la interfaz gráfica de usuario (IDE) del compilador. Extiende \texttt{javax.swing.JFrame} y proporciona un editor de código con resaltado de sintaxis, numeración de líneas y funcionalidades de compilación.
+
+\subsubsection{Componentes principales}
+\begin{itemize}
+    \item \texttt{jtpCode} (JTextPane): Editor de código principal
+    \item \texttt{jtaCompile} (JTextArea): Área de salida para tokens y resultados
+    \item \texttt{btnNuevo, btnAbrir, btnGuardar}: Botones de gestión de archivos
+    \item \texttt{btnTokens, btnCompilar}: Botones de análisis y compilación
+\end{itemize}
+
+\subsubsection{Atributos}
+\begin{itemize}
+    \item \texttt{numerolinea} (NumeroLinea): Componente para mostrar números de línea
+    \item \texttt{dir} (Directorio): Gestor de archivos
+\end{itemize}
+
+\subsubsection{Métodos principales}
+
+\textbf{public IDE()}\\
+Constructor que inicializa la interfaz, configura el resaltado de sintaxis y establece la numeración de líneas.
+
+\textbf{private void inicializar()}\\
+Configura el título de la ventana, inicializa el gestor de archivos y establece el componente de numeración de líneas.
+
+\textbf{private void colors()}\\
+Implementa el resaltado de sintaxis en tiempo real:
+\begin{itemize}
+    \item Palabras reservadas de control (SI, HAZ, ENTONCES, LOOP, A): \textcolor{codeblue}{AZUL}
+    \item Tipos de datos (INT, DEC, CAD): \textcolor{codegreen}{VERDE}
+    \item Entrada/Salida (RET, ETD, SLD): \textcolor{codered}{ROJO}
+    \item Texto normal: NEGRO
+\end{itemize}
+
+Utiliza un DefaultStyledDocument personalizado que detecta cambios en el texto y aplica colores según patrones de palabras reservadas.
+
+\textbf{private int findLastNonWordChar(String text, int index)}\\
+Encuentra el último carácter no alfanumérico antes de una posición dada. Utilizado para delimitar palabras en el resaltado de sintaxis.
+
+\textbf{private int findFirstNonWordChar(String text, int index)}\\
+Encuentra el primer carácter no alfanumérico después de una posición dada. Utilizado para delimitar palabras en el resaltado de sintaxis.
+
+\textbf{private void btnNuevoActionPerformed(ActionEvent evt)}\\
+Crea un nuevo archivo. Si hay cambios sin guardar, pregunta al usuario si desea guardarlos.
+
+\textbf{private void btnAbrirActionPerformed(ActionEvent evt)}\\
+Abre un archivo .mole existente. Si hay cambios sin guardar, pregunta al usuario si desea guardarlos antes de abrir.
+
+\textbf{private void btnGuardarActionPerformed(ActionEvent evt)}\\
+Guarda el archivo actual. Si no hay archivo asociado, muestra un diálogo para seleccionar la ubicación.
+
+\textbf{private void btnTokensActionPerformed(ActionEvent evt)}\\
+Realiza el análisis léxico del código y muestra todos los tokens encontrados en el área de salida, incluyendo tipo, lexema, línea y columna.
+
+\textbf{private void btnCompilarActionPerformed(ActionEvent evt)}\\
+Ejecuta el proceso completo de compilación:
+\begin{enumerate}
+    \item Obtiene el código del editor
+    \item Crea un Lexer y obtiene los tokens
+    \item Crea un Parser con un Output personalizado
+    \item Ejecuta parseProgram()
+    \item Muestra los resultados o errores en el área de salida
+\end{enumerate}
+
+Si la compilación es exitosa, muestra ``Compilación léxica y sintáctica exitosa.'' junto con cualquier salida de SLD().
+
+\textbf{private void jtpCodeKeyReleased(KeyEvent evt)}\\
+Detecta cuando se escribe en el editor. Si se detecta un cambio y el título no contiene '*', añade '*' al título para indicar que hay cambios sin guardar.
+
+\textbf{public String getCodigoTexto()}\\
+Obtiene el texto completo del editor de código.
+
+\textbf{public void setCodigoTexto(String texto)}\\
+Establece el texto en el editor de código.
+
+\textbf{public void clearAllComp()}\\
+Limpia el área de salida de compilación.
+
+\textbf{public static void main(String[] args)}\\
+Método principal que:
+\begin{enumerate}
+    \item Configura el Look and Feel ``Nimbus'' si está disponible
+    \item Crea y muestra la ventana IDE en el Event Dispatch Thread
+\end{enumerate}
+
+\subsubsection{Características especiales}
+\begin{itemize}
+    \item Resaltado de sintaxis en tiempo real
+    \item Numeración de líneas con resaltado de la línea actual
+    \item Indicador visual de cambios sin guardar (asterisco en el título)
+    \item Manejo de errores con mensajes descriptivos
+\end{itemize}
+
+\subsection{Lexer.java}
+\textbf{Ubicación:} \texttt{src/compilador/Lexer.java}\\
+\textbf{Líneas:} 203
+
+\subsubsection{Descripción}
+Analizador léxico que convierte el código fuente en una secuencia de tokens. Implementa un autómata finito determinista para reconocer diferentes tipos de lexemas.
+
+\subsubsection{Atributos}
+\begin{itemize}
+    \item \texttt{input} (String): Código fuente a analizar
+    \item \texttt{length} (int): Longitud del código fuente
+    \item \texttt{index} (int): Posición actual en el código (índice)
+    \item \texttt{line} (int): Número de línea actual (inicia en 1)
+    \item \texttt{col} (int): Número de columna actual (inicia en 1)
+    \item \texttt{KEYWORDS} (Map\textless String, TokenType\textgreater): Mapa estático de palabras reservadas
+\end{itemize}
+
+\subsubsection{Palabras reservadas reconocidas}
+\begin{itemize}
+    \item SI, ENTONCES, HAZ, LOOP, A (control de flujo)
+    \item INT, DEC, CAD (tipos de datos)
+    \item RET, ETD, SLD (entrada/salida y retorno)
+\end{itemize}
+
+\subsubsection{Métodos principales}
+
+\textbf{public Lexer(String input)}\\
+Constructor que inicializa el analizador con el código fuente. Si input es null, se trata como cadena vacía.
+
+\textbf{public List\textless Token\textgreater scanAll()}\\
+Analiza todo el código fuente y retorna una lista completa de tokens. Continúa hasta encontrar el token EOF (fin de archivo).
+
+\textbf{public Token nextToken()}\\
+Método principal de análisis. Determina el siguiente token según el carácter actual:
+\begin{itemize}
+    \item \textbf{Cadenas:} Detecta comillas dobles (``"'') y procesa el contenido, incluyendo secuencias de escape (\textbackslash{}")
+    \item \textbf{Números:} Reconoce enteros y decimales (con punto)
+    \item \textbf{Identificadores:} Letras, dígitos y guiones bajos (no pueden empezar con dígito)
+    \item \textbf{Operadores:} +, -, *, /, =, ==, !=, $<$, $<=$, $>$, $>=$
+    \item \textbf{Delimitadores:} (, ), \{\}, ,, ;
+    \item \textbf{Comentarios:} // (ignorados)
+    \item \textbf{Espacios en blanco:} ignorados
+\end{itemize}
+
+Retorna un Token con tipo, lexema, línea y columna.
+
+\textbf{private void skipWhitespaceAndComments()}\\
+Avanza el índice saltando espacios en blanco, tabs, retornos de carro y comentarios de línea (//). Actualiza line y col apropiadamente.
+
+\textbf{private char peek()}\\
+Retorna el carácter en la posición actual sin avanzar el índice.
+
+\textbf{private void advance()}\\
+Avanza el índice en una posición y actualiza line y col. Si encuentra un salto de línea (\textbackslash{}n), incrementa line y reinicia col a 1.
+
+\textbf{private boolean match(char expected)}\\
+Verifica si el carácter actual coincide con expected. Si coincide, avanza el índice y retorna true; si no, retorna false sin avanzar.
+
+\subsubsection{Reglas de reconocimiento}
+\begin{itemize}
+    \item Identificadores: empiezan con letra o `\textbackslash{}\_', seguidos de letras, dígitos o `\textbackslash{}\_'
+    \item Enteros: secuencia de uno o más dígitos
+    \item Decimales: dígitos seguidos de un punto y más dígitos
+    \item Cadenas: texto entre comillas dobles, con soporte para escape de comillas (\textbackslash{}")
+    \item Operadores de dos caracteres tienen prioridad sobre los de un carácter (ej: == tiene prioridad sobre =)
+\end{itemize}
+
+\subsubsection{Manejo de errores}
+\begin{itemize}
+    \item Caracteres desconocidos se convierten en tokens UNKNOWN
+    \item Cadenas sin cerrar se marcan como UNKNOWN con el contenido parcial
+\end{itemize}
+
+\subsection{Parser.java}
+\textbf{Ubicación:} \texttt{src/compilador/Parser.java}\\
+\textbf{Líneas:} 284
+
+\subsubsection{Descripción}
+Analizador sintáctico que verifica la estructura gramatical del código y evalúa expresiones. Implementa un parser descendente recursivo con evaluación inmediata de expresiones.
+
+\subsubsection{Atributos}
+\begin{itemize}
+    \item \texttt{tokens} (List\textless Token\textgreater): Lista de tokens generada por el Lexer
+    \item \texttt{pos} (int): Posición actual en la lista de tokens
+    \item \texttt{out} (Output): Interfaz para salida de datos (puede ser null)
+    \item \texttt{env} (Map\textless String, Object\textgreater): Tabla de símbolos (variables y sus valores)
+\end{itemize}
+
+\subsubsection{Gramática implementada (BNF simplificado)}
+\begin{verbatim}
+Programa       := (Declaración | Sentencia)* EOF
+Declaración    := (INT | DEC | CAD) IDENT ('=' Expresión)? ';'
+Sentencia      := Asignación ';'
+              | SLD '(' Expresión ')' ';'
+              | SI '(' Expresión ')' ENTONCES (Bloque | Sentencia)
+              | ';'
+Bloque         := '{' (Declaración | Sentencia)* '}'
+Expresión      := Igualdad
+Igualdad       := Comparación (('==' | '!=') Comparación)*
+Comparación    := Término (('<' | '<=' | '>' | '>=') Término)*
+Término        := Factor (('+' | '-') Factor)*
+Factor         := Unario (('*' | '/') Unario)*
+Unario         := ('+' | '-') Unario | Primario
+Primario       := INTEGER | DECIMAL | STRING | IDENT | '(' Expresión ')'
+\end{verbatim}
+
+\subsubsection{Métodos principales}
+
+\textbf{public Parser(List\textless Token\textgreater tokens)}\\
+Constructor que inicializa el parser sin Output (solo análisis).
+
+\textbf{public Parser(List\textless Token\textgreater tokens, Output out)}\\
+Constructor completo que permite especificar un Output para SLD().
+
+\textbf{public void parseProgram()}\\
+Método principal que analiza el programa completo. Intenta parsear declaraciones o sentencias hasta encontrar EOF. Si falla, sincroniza hasta el siguiente ';' para continuar el análisis.
+
+\textbf{private boolean declaration()}\\
+Parsea una declaración de variable:
+\begin{itemize}
+    \item Reconoce INT, DEC o CAD
+    \item Requiere un identificador
+    \item Opcionalmente una asignación con '='
+    \item Debe terminar con ';'
+    \item Almacena la variable en env con coerción de tipo según el tipo declarado
+\end{itemize}
+
+\textbf{private boolean statement()}\\
+Parsea una sentencia:
+\begin{itemize}
+    \item SI (condición) ENTONCES bloque/sentencia
+    \item SLD(expresión);
+    \item Asignación: ident = expresión;
+    \item Sentencia vacía: ';'
+\end{itemize}
+
+Retorna true si reconoce una sentencia válida.
+
+\textbf{private void block()}\\
+Parsea un bloque de código entre llaves \{\} o una sentencia simple si no hay llaves.
+
+\textbf{private Object expression()}\\
+Inicia el análisis de expresiones, delegando a equality().
+
+\textbf{private Object equality()}\\
+Evalúa operadores de igualdad (==, !=) con asociatividad izquierda.
+
+\textbf{private Object comparison()}\\
+Evalúa operadores de comparación ($<$, $<=$, $>$, $>=$) con asociatividad izquierda. Convierte operandos a números.
+
+\textbf{private Object term()}\\
+Evalúa operadores de suma y resta (+, -) con asociatividad izquierda. Si alguno de los operandos es String, realiza concatenación.
+
+\textbf{private Object factor()}\\
+Evalúa operadores de multiplicación y división (*, /) con asociatividad izquierda.
+
+\textbf{private Object unary()}\\
+Evalúa operadores unarios (+ y -). El menos unario invierte el signo de números.
+
+\textbf{private Object primary()}\\
+Evalúa literales y expresiones entre paréntesis:
+\begin{itemize}
+    \item INTEGER: convierte a Double
+    \item DECIMAL: convierte a Double
+    \item STRING: retorna el lexema
+    \item IDENT: busca en env, lanza error si no existe
+    \item (expresión): evalúa la expresión interna
+\end{itemize}
+
+\subsubsection{Métodos de utilidad}
+
+\textbf{private boolean match(TokenType type)}\\
+Verifica si el token actual coincide con type. Si coincide, avanza y retorna true.
+
+\textbf{private boolean check(TokenType type)}\\
+Verifica si el token actual coincide con type sin avanzar.
+
+\textbf{private boolean checkNext(TokenType type)}\\
+Verifica si el siguiente token coincide con type.
+
+\textbf{private Token advance()}\\
+Avanza a la siguiente posición y retorna el token anterior.
+
+\textbf{private Token peek()}\\
+Retorna el token actual sin avanzar.
+
+\textbf{private Token prev()}\\
+Retorna el token anterior.
+
+\textbf{private void consume(TokenType type, String message)}\\
+Verifica que el token actual sea del tipo esperado. Si no lo es, lanza SyntaxError con el mensaje.
+
+\textbf{private Token consumeAndReturn(TokenType type, String message)}\\
+Similar a consume(), pero retorna el token consumido.
+
+\textbf{private SyntaxError error(Token token, String message)}\\
+Crea una excepción SyntaxError con mensaje, línea y columna.
+
+\textbf{private void synchronizeToSemicolon()}\\
+Método de recuperación de errores. Avanza tokens hasta encontrar ';' o EOF para continuar el análisis.
+
+\subsubsection{Métodos de evaluación}
+
+\textbf{private Object applyEquality(Object a, Object b, TokenType op)}\\
+Evalúa == y !=. Convierte ambos operandos a String y compara.
+
+\textbf{private Object applyComparison(Object a, Object b, TokenType op)}\\
+Evalúa $<$, $<=$, $>$, $>=$. Convierte ambos operandos a números.
+
+\textbf{private Object applyAddSub(Object a, Object b, TokenType op)}\\
+Evalúa + y -:
+\begin{itemize}
+    \item Si alguno es String, + realiza concatenación
+    \item En otro caso, operación numérica
+\end{itemize}
+
+\textbf{private Object applyMulDiv(Object a, Object b, TokenType op)}\\
+Evalúa * y /. Convierte operandos a números.
+
+\textbf{private String toStringVal(Object v)}\\
+Convierte un valor a String:
+\begin{itemize}
+    \item null $\rightarrow$ ``null''
+    \item Double: si es entero, muestra sin decimales; si no, con decimales
+    \item Otros: String.valueOf()
+\end{itemize}
+
+\textbf{private double toNumber(Object v)}\\
+Convierte un valor a número (double). Si falla, retorna NaN.
+
+\textbf{private long toInt(Object v)}\\
+Convierte un valor a entero (long). Si falla, retorna 0.
+
+\subsubsection{Características}
+\begin{itemize}
+    \item Precedencia de operadores correcta (PEMDAS)
+    \item Asociatividad izquierda para operadores binarios
+    \item Coerción de tipos automática
+    \item Tabla de símbolos global simple
+    \item Recuperación de errores básica (sincronización)
+\end{itemize}
+
+\subsection{Token.java}
+\textbf{Ubicación:} \texttt{src/compilador/Token.java}\\
+\textbf{Líneas:} 23
+
+\subsubsection{Descripción}
+Clase inmutable que representa un token del análisis léxico. Un token contiene información sobre un elemento léxico del código fuente.
+
+\subsubsection{Atributos (todos final)}
+\begin{itemize}
+    \item \texttt{type} (TokenType): Tipo del token (INTEGER, IDENT, KW\_SI, etc.)
+    \item \texttt{lexeme} (String): Secuencia de caracteres que forman el token
+    \item \texttt{line} (int): Número de línea donde aparece el token (1-indexed)
+    \item \texttt{column} (int): Número de columna donde aparece el token (1-indexed)
+\end{itemize}
+
+\subsubsection{Constructor}
+\textbf{public Token(TokenType type, String lexeme, int line, int column)}\\
+Crea un nuevo token con toda su información.
+
+\subsubsection{Métodos}
+\textbf{@Override public String toString()}\\
+Retorna una representación en String del token en el formato:\\
+``Tipo(lexema) @línea:columna''\\
+Ejemplo: ``KW\_SI(SI) @5:10''
+
+\subsubsection{Uso}
+Los tokens son generados por el Lexer y consumidos por el Parser. La información de línea y columna es crucial para reportar errores precisos al usuario.
+
+\subsection{TokenType.java}
+\textbf{Ubicación:} \texttt{src/compilador/TokenType.java}\\
+\textbf{Líneas:} 38
+
+\subsubsection{Descripción}
+Enum que define todos los tipos de tokens posibles en el lenguaje MOLE.
+
+\subsubsection{Valores del enum}
+
+\textbf{LITERALES:}
+\begin{itemize}
+    \item EOF: Fin de archivo
+    \item INTEGER: Número entero (ej: 42)
+    \item DECIMAL: Número decimal (ej: 3.14)
+    \item STRING: Cadena de texto (ej: ``hola'')
+\end{itemize}
+
+\textbf{IDENTIFICADORES Y PALABRAS CLAVE:}
+\begin{itemize}
+    \item IDENT: Identificador de variable o función
+    \item KW\_SI: Palabra reservada SI
+    \item KW\_ENTONCES: Palabra reservada ENTONCES
+    \item KW\_HAZ: Palabra reservada HAZ
+    \item KW\_LOOP: Palabra reservada LOOP
+    \item KW\_A: Palabra reservada A
+    \item KW\_INT: Tipo de dato entero
+    \item KW\_DEC: Tipo de dato decimal
+    \item KW\_CAD: Tipo de dato cadena
+    \item KW\_RET: Palabra reservada RET (retorno)
+    \item KW\_ETD: Palabra reservada ETD (entrada)
+    \item KW\_SLD: Palabra reservada SLD (salida)
+\end{itemize}
+
+\textbf{OPERADORES ARITMÉTICOS:}
+\begin{itemize}
+    \item PLUS: +
+    \item MINUS: -
+    \item STAR: *
+    \item SLASH: /
+\end{itemize}
+
+\textbf{OPERADORES DE ASIGNACIÓN Y COMPARACIÓN:}
+\begin{itemize}
+    \item ASSIGN: =
+    \item EQUAL: ==
+    \item NOT\_EQUAL: !=
+    \item LT: $<$
+    \item LTE: $<=$
+    \item GT: $>$
+    \item GTE: $>=$
+\end{itemize}
+
+\textbf{DELIMITADORES:}
+\begin{itemize}
+    \item LPAREN: (
+    \item RPAREN: )
+    \item LBRACE: \{
+    \item RBRACE: \}
+    \item COMMA: ,
+    \item SEMICOLON: ;
+\end{itemize}
+
+\textbf{MISCELÁNEO:}
+\begin{itemize}
+    \item UNKNOWN: Token desconocido (error léxico)
+\end{itemize}
+
+\subsubsection{Uso}
+El Lexer asigna un TokenType a cada token que genera. El Parser utiliza estos tipos para determinar qué regla gramatical aplicar.
+
+\subsection{SyntaxError.java}
+\textbf{Ubicación:} \texttt{src/compilador/SyntaxError.java}\\
+\textbf{Líneas:} 15
+
+\subsubsection{Descripción}
+Excepción personalizada que representa un error sintáctico en el código. Extiende RuntimeException y contiene información sobre la ubicación del error.
+
+\subsubsection{Atributos (todos final)}
+\begin{itemize}
+    \item \texttt{line} (int): Número de línea donde ocurrió el error (1-indexed)
+    \item \texttt{column} (int): Número de columna donde ocurrió el error (1-indexed)
+\end{itemize}
+
+\subsubsection{Constructor}
+\textbf{public SyntaxError(String message, int line, int column)}\\
+Crea una excepción con mensaje descriptivo y ubicación del error. El mensaje se pasa al constructor de RuntimeException.
+
+\subsubsection{Uso}
+El Parser lanza SyntaxError cuando encuentra una construcción sintáctica inválida. La IDE captura estas excepciones y muestra mensajes de error formateados al usuario.
+
+\subsubsection{Ejemplo de mensaje}
+``Se esperaba ';' al final de la declaración cerca de 'x''
+
+\subsection{Output.java}
+\textbf{Ubicación:} \texttt{src/compilador/Output.java}\\
+\textbf{Líneas:} 8
+
+\subsubsection{Descripción}
+Interfaz funcional simple para abstraer la salida de datos. Permite que el Parser envíe texto sin conocer los detalles de implementación.
+
+\subsubsection{Métodos}
+\textbf{void println(String text)}\\
+Imprime una línea de texto seguida de un salto de línea.
+
+\subsubsection{Implementaciones}
+En IDE.java se crea una implementación anónima que acumula el texto en un StringBuilder para mostrarlo en el área de salida.
+
+\subsubsection{Uso}
+Permite desacoplar el Parser de la interfaz gráfica, facilitando pruebas y posibles implementaciones futuras (archivo, consola, etc.).
+
+\subsection{NumeroLinea.java}
+\textbf{Ubicación:} \texttt{src/compilador/NumeroLinea.java}\\
+\textbf{Líneas:} 463
+
+\subsubsection{Descripción}
+Componente Swing personalizado que muestra números de línea junto a un JTextComponent. Implementa CaretListener, DocumentListener y PropertyChangeListener para actualizarse automáticamente cuando cambia el contenido o la posición del cursor.
+
+\subsubsection{Herencia e interfaces}
+\begin{itemize}
+    \item Extiende: JPanel
+    \item Implementa: CaretListener, DocumentListener, PropertyChangeListener
+\end{itemize}
+
+\subsubsection{Atributos principales}
+\begin{itemize}
+    \item \texttt{component} (JTextComponent): Componente de texto asociado
+    \item \texttt{updateFont} (boolean): Si actualizar la fuente automáticamente
+    \item \texttt{borderGap} (int): Espacio del borde (default: 5)
+    \item \texttt{currentLineForeground} (Color): Color para la línea actual (default: RED)
+    \item \texttt{digitAlignment} (float): Alineación de dígitos (LEFT, CENTER, RIGHT)
+    \item \texttt{minimumDisplayDigits} (int): Mínimo de dígitos a mostrar (default: 3)
+    \item \texttt{lastDigits, lastHeight, lastLine}: Cache para optimización
+    \item \texttt{fonts} (HashMap\textless String, FontMetrics\textgreater): Cache de métricas de fuentes
+\end{itemize}
+
+\subsubsection{Constantes}
+\begin{itemize}
+    \item LEFT = 0.0f
+    \item CENTER = 0.5f
+    \item RIGHT = 1.0f
+\end{itemize}
+
+\subsubsection{Métodos principales}
+
+\textbf{public NumeroLinea(JTextComponent component)}\\
+Constructor que inicializa con 3 dígitos mínimos.
+
+\textbf{public NumeroLinea(JTextComponent component, int minimumDisplayDigits)}\\
+Constructor completo que permite especificar dígitos mínimos.
+
+\textbf{private void setPreferredWidth()}\\
+Calcula el ancho preferido basado en el número de líneas del documento. Se actualiza cuando cambia el número de dígitos necesarios.
+
+\textbf{@Override public void paintComponent(Graphics g)}\\
+Dibuja los números de línea en el área visible. Resalta la línea actual con un color diferente.
+
+\textbf{private boolean isCurrentLine(int rowStartOffset)}\\
+Determina si una línea es la línea actual (donde está el cursor).
+
+\textbf{protected String getTextLineNumber(int rowStartOffset)}\\
+Obtiene el número de línea como String. Retorna ``'' para líneas envueltas (wrapped).
+
+\textbf{private int getOffsetX(int availableWidth, int stringWidth)}\\
+Calcula la posición X para alinear el número según digitAlignment.
+
+\textbf{private int getOffsetY(int rowStartOffset, FontMetrics fontMetrics)}\\
+Calcula la posición Y basada en la altura de la línea y el descent de la fuente.
+
+\textbf{@Override public void caretUpdate(CaretEvent e)}\\
+Se ejecuta cuando cambia la posición del cursor. Actualiza el resaltado de la línea actual.
+
+\textbf{@Override public void changedUpdate(DocumentEvent e)}\\
+\textbf{@Override public void insertUpdate(DocumentEvent e)}\\
+\textbf{@Override public void removeUpdate(DocumentEvent e)}\\
+Se ejecutan cuando cambia el documento. Actualizan el ancho y repintan si es necesario.
+
+\textbf{@Override public void propertyChange(PropertyChangeEvent evt)}\\
+Se ejecuta cuando cambia la fuente del componente. Actualiza la fuente del numerador si updateFont es true.
+
+\subsubsection{Métodos getter/setter}
+\begin{itemize}
+    \item getUpdateFont() / setUpdateFont(boolean)
+    \item getBorderGap() / setBorderGap(int)
+    \item getCurrentLineForeground() / setCurrentLineForeground(Color)
+    \item getDigitAlignment() / setDigitAlignment(float)
+    \item getMinimumDisplayDigits() / setMinimumDisplayDigits(int)
+\end{itemize}
+
+\subsubsection{Características}
+\begin{itemize}
+    \item Actualización automática al cambiar el contenido
+    \item Resaltado de la línea actual
+    \item Soporte para líneas envueltas
+    \item Optimización mediante cache de métricas
+    \item Alineación configurable de dígitos
+\end{itemize}
+
+\subsubsection{Uso}
+Se añade al rowHeaderView de un JScrollPane que contiene el editor de código para mostrar números de línea en la columna izquierda.
+
+\subsection{Directorio.java}
+\textbf{Ubicación:} \texttt{src/compilador/Directorio.java}\\
+\textbf{Líneas:} 409
+
+\subsubsection{Descripción}
+Clase que gestiona todas las operaciones de archivos del IDE: abrir, guardar, crear nuevo, importar. Maneja diálogos de confirmación cuando hay cambios sin guardar y valida extensiones de archivo.
+
+\subsubsection{Atributos}
+\begin{itemize}
+    \item \texttt{selecFile} (JFileChooser): Selector de archivos reutilizable
+    \item \texttt{file} (File): Archivo actualmente abierto (puede ser null)
+    \item \texttt{options} (String[]): Opciones para diálogos de confirmación
+\end{itemize}
+
+\subsubsection{Métodos principales}
+
+\textbf{public String getTextFile(File file)}\\
+Lee el contenido completo de un archivo como String usando UTF-8. Retorna null si hay error.
+
+\textbf{public boolean saveFile(File archivo, String text)}\\
+Guarda un String en un archivo. Retorna true si tiene éxito, false si hay error.
+
+\textbf{public boolean guardarEditNuevo(File fileG, JFileChooser selecFileG, IDE compF)}\\
+Maneja la lógica de guardado antes de crear un nuevo archivo:
+\begin{itemize}
+    \item Si hay cambios sin guardar (título contiene '*'), pregunta al usuario
+    \item Si hay archivo seleccionado, guarda en ese archivo
+    \item Si no hay archivo, muestra diálogo para guardar como
+    \item Valida extensión .mole y nombre válido
+    \item Pregunta antes de sobreescribir archivos existentes
+\end{itemize}
+
+Retorna true si se puede proceder con ``Nuevo'', false si el usuario cancela.
+
+\textbf{public boolean guardarEditAbrir(File fileG, JFileChooser selecFileG, IDE compF)}\\
+Similar a guardarEditNuevo(), pero para la operación ``Abrir''. Si el usuario descarta cambios, limpia el editor.
+
+\textbf{public void guardarArch(File file, IDE compF)}\\
+Guarda el archivo y actualiza el título de la ventana. Muestra mensaje de error si falla.
+
+\textbf{public void Nuevo(IDE compF)}\\
+Crea un nuevo archivo:
+\begin{itemize}
+    \item Si hay cambios sin guardar, llama a guardarEditNuevo()
+    \item Limpia el editor y resetea el título a ``[\#Compilador]''
+    \item Resetea el selector de archivos
+\end{itemize}
+
+\textbf{public boolean Abrir(IDE compF)}\\
+Abre un archivo .mole:
+\begin{itemize}
+    \item Si hay cambios sin guardar, llama a guardarEditAbrir()
+    \item Muestra diálogo de selección de archivo
+    \item Valida extensión .mole
+    \item Lee el archivo y lo muestra en el editor
+    \item Actualiza el título con el nombre del archivo
+    \item Retorna true si se abrió correctamente, false si se canceló
+\end{itemize}
+
+\textbf{public boolean Importar(IDE compF)}\\
+Similar a Abrir(), pero sin validar extensión (permite importar cualquier archivo de texto).
+
+\textbf{public boolean Guardar(IDE compF)}\\
+Guarda el archivo actual:
+\begin{itemize}
+    \item Si hay archivo asociado, guarda directamente
+    \item Si no hay archivo, muestra diálogo ``Guardar como''
+    \item Valida extensión .mole y nombre válido
+    \item Pregunta antes de sobreescribir
+    \item Retorna true si se guardó, false si se canceló
+\end{itemize}
+
+\textbf{public void guardarC(IDE compF)}\\
+``Guardar como'': siempre muestra diálogo para seleccionar ubicación y nombre. Valida extensión .mole.
+
+\subsubsection{Validaciones}
+\begin{itemize}
+    \item Extensión de archivo debe ser .mole (excepto en Importar)
+    \item Nombre de archivo no puede estar vacío o ser solo espacios
+    \item Confirma antes de sobreescribir archivos existentes
+    \item Detecta cambios sin guardar mediante '*' en el título
+\end{itemize}
+
+\subsubsection{Manejo de errores}
+\begin{itemize}
+    \item Archivo no encontrado: muestra mensaje de error
+    \item Error de lectura/escritura: muestra mensaje de error
+    \item Extensión inválida: muestra mensaje de error
+    \item Nombre inválido: muestra mensaje de error
+\end{itemize}
+
+\subsubsection{Características}
+\begin{itemize}
+    \item Persistencia del último directorio usado (JFileChooser)
+    \item Diálogos de confirmación amigables
+    \item Validación robusta de archivos
+    \item Manejo de codificación UTF-8
+\end{itemize}
+
+\section{LENGUAJE MOLE - ESPECIFICACIÓN}
+
+\subsection{Introducción}
+MOLE es un lenguaje imperativo, minimalista y didáctico diseñado para demostrar conceptos básicos de compilación. Los programas se escriben en archivos con extensión .mole.
+
+\subsection{Estructura de un programa}
+Un programa MOLE es una secuencia de declaraciones y sentencias, separadas por punto y coma, opcionalmente agrupadas en bloques con llaves \{\}.
+
+\subsection{Tipos de datos}
+\begin{itemize}
+    \item \textbf{INT:} Enteros (números sin parte decimal)\\
+    Ejemplo: \texttt{INT x = 10;}
+    
+    \item \textbf{DEC:} Decimales (números con o sin parte decimal)\\
+    Ejemplo: \texttt{DEC y = 3.14;}
+    
+    \item \textbf{CAD:} Cadenas de texto\\
+    Ejemplo: \texttt{CAD s = "Hola mundo";}
+\end{itemize}
+
+\subsection{Palabras reservadas}
+
+\textbf{CONTROL DE FLUJO:}
+\begin{itemize}
+    \item SI: Inicia una sentencia condicional
+    \item ENTONCES: Introduce el bloque a ejecutar si la condición es verdadera
+    \item HAZ: Reservada (no implementada)
+    \item LOOP: Reservada para bucles (no implementada)
+    \item A: Reservada para rangos en bucles (no implementada)
+\end{itemize}
+
+\textbf{TIPOS:}
+\begin{itemize}
+    \item INT, DEC, CAD: Declaración de tipos
+\end{itemize}
+
+\textbf{ENTRADA/SALIDA:}
+\begin{itemize}
+    \item SLD: Salida (implementada). Ejemplo: \texttt{SLD("texto");}
+    \item ETD: Entrada (reservada, no implementada)
+    \item RET: Retorno (reservada, no implementada)
+\end{itemize}
+
+\subsection{Operadores}
+
+\textbf{ARITMÉTICOS:}
+\begin{itemize}
+    \item + (suma o concatenación)
+    \item - (resta)
+    \item * (multiplicación)
+    \item / (división)
+\end{itemize}
+
+\textbf{COMPARACIÓN:}
+\begin{itemize}
+    \item == (igualdad)
+    \item != (desigualdad)
+    \item $<$ (menor que)
+    \item $<=$ (menor o igual)
+    \item $>$ (mayor que)
+    \item $>=$ (mayor o igual)
+\end{itemize}
+
+\textbf{ASIGNACIÓN:}
+\begin{itemize}
+    \item = (asignación)
+\end{itemize}
+
+\subsection{Delimitadores}
+\begin{itemize}
+    \item ( ) Paréntesis (agrupación y llamadas)
+    \item \{ \} Llaves (bloques de código)
+    \item , Coma (separador, reservado para futuras funciones)
+    \item ; Punto y coma (fin de sentencia)
+\end{itemize}
+
+\subsection{Literales}
+
+\textbf{ENTEROS:}\\
+Secuencia de uno o más dígitos: \texttt{42}, \texttt{100}, \texttt{0}
+
+\textbf{DECIMALES:}\\
+Dígitos con punto decimal: \texttt{3.14}, \texttt{0.5}, \texttt{10.0}
+
+\textbf{CADENAS:}\\
+Texto entre comillas dobles: \texttt{"Hola"}, \texttt{"Mundo"}\\
+Soporte para escape: \texttt{\textbackslash{}"} produce una comilla literal
+
+\subsection{Identificadores}
+\begin{itemize}
+    \item Empiezan con letra (A-Z, a-z) o guion bajo (\textunderscore)
+    \item Pueden contener letras, dígitos (0-9) y guiones bajos
+    \item No pueden empezar con dígito
+    \item Ejemplos válidos: \texttt{x}, \texttt{variable1}, \texttt{\textunderscore temp}, \texttt{miVariable}
+    \item Ejemplos inválidos: \texttt{1var}, \texttt{var-name}, \texttt{var.name}
+\end{itemize}
+
+\subsection{Comentarios}
+Comentarios de línea: \texttt{//} hasta el final de la línea\\
+Ejemplo: \texttt{INT x = 10; // Esto es un comentario}
+
+\subsection{Gramática formal}
+\begin{verbatim}
+Programa       := (Declaración | Sentencia)* EOF
+
+Declaración    := (INT | DEC | CAD) IDENT ('=' Expresión)? ';'
+
+Sentencia      := Asignación ';'
+              | SLD '(' Expresión ')' ';'
+              | SI '(' Expresión ')' ENTONCES (Bloque | Sentencia)
+              | ';'
+
+Bloque         := '{' (Declaración | Sentencia)* '}'
+
+Expresión      := Igualdad
+
+Igualdad       := Comparación (('==' | '!=') Comparación)*
+
+Comparación    := Término (('<' | '<=' | '>' | '>=') Término)*
+
+Término        := Factor (('+' | '-') Factor)*
+
+Factor         := Unario (('*' | '/') Unario)*
+
+Unario         := ('+' | '-') Unario | Primario
+
+Primario       := INTEGER | DECIMAL | STRING | IDENT | '(' Expresión ')'
+\end{verbatim}
+
+\subsection{Precedencia de operadores}
+(De mayor a menor precedencia)
+\begin{enumerate}
+    \item Unarios: +, -
+    \item Multiplicativos: *, /
+    \item Aditivos: +, -
+    \item Comparación: $<$, $<=$, $>$, $>=$
+    \item Igualdad: ==, !=
+\end{enumerate}
+
+\subsection{Semántica}
+
+\textbf{VARIABLES:}
+\begin{itemize}
+    \item Se declaran con un tipo (INT, DEC, CAD)
+    \item Pueden inicializarse en la declaración
+    \item Se pueden reasignar después
+    \item Ámbito global (todas las variables son globales)
+\end{itemize}
+
+\textbf{COERCIÓN DE TIPOS:}
+\begin{itemize}
+    \item INT: Convierte a entero (trunca decimales)
+    \item DEC: Convierte a número decimal
+    \item CAD: Convierte cualquier valor a String
+    \item Operador +: Si algún operando es String, concatena; si no, suma
+    \item Operadores -, *, /: Convierten a números
+    \item Comparadores: Convierten a números
+    \item Igualdad: Compara como Strings
+\end{itemize}
+
+\textbf{CONDICIONALES:}
+\begin{itemize}
+    \item SI (expresión) ENTONCES bloque
+    \item La expresión se evalúa; valores numéricos no nulos son verdaderos
+    \item Se puede usar bloque con \{\} o una sentencia simple
+\end{itemize}
+
+\subsection{Ejemplos de código}
+
+\textbf{Hola mundo:}
+\begin{lstlisting}
+SLD("Hola mundo");
+\end{lstlisting}
+
+\textbf{Variables y operaciones:}
+\begin{lstlisting}
+INT a = 2;
+DEC b = 3.5;
+CAD s = "Resultado: ";
+SLD(s + (a + b));  // Imprime: Resultado: 5.5
+\end{lstlisting}
+
+\textbf{Condicional:}
+\begin{lstlisting}
+DEC x = 10.0;
+SI (x >= 10) ENTONCES {
+    SLD("Mayor o igual que 10");
+}
+\end{lstlisting}
+
+\textbf{Asignación posterior:}
+\begin{lstlisting}
+INT n;
+n = 7;
+SLD(n);
+\end{lstlisting}
+
+\textbf{Expresiones complejas:}
+\begin{lstlisting}
+INT a = 5;
+INT b = 3;
+DEC resultado = (a + b) * 2.5;
+SLD(resultado);  // Imprime: 20.0
+\end{lstlisting}
+
+\section{FLUJO DE COMPILACIÓN}
+
+\subsection{Proceso general}
+\begin{enumerate}
+    \item \textbf{USUARIO ESCRIBE CÓDIGO}\\
+    El código se escribe en jtpCode (JTextPane) de la IDE
+    
+    \item \textbf{USUARIO PRESIONA ``COMPILAR''}\\
+    Se ejecuta btnCompilarActionPerformed()
+    
+    \item \textbf{OBTENCIÓN DEL CÓDIGO}\\
+    getCodigoTexto() obtiene el String completo del editor
+    
+    \item \textbf{ANÁLISIS LÉXICO (Lexer)}\\
+    Se crea un Lexer con el código\\
+    scanAll() genera una lista de Tokens
+    \begin{itemize}
+        \item nextToken() analiza carácter por carácter
+        \item Reconoce literales, identificadores, operadores, etc.
+        \item Retorna List\textless Token\textgreater
+    \end{itemize}
+    
+    \item \textbf{ANÁLISIS SINTÁCTICO (Parser)}\\
+    Se crea un Parser con los tokens y un Output personalizado\\
+    parseProgram() inicia el análisis
+    \begin{itemize}
+        \item Intenta parsear declaraciones o sentencias
+        \item Evalúa expresiones según precedencia
+        \item Ejecuta SLD() enviando salida al Output
+        \item Almacena variables en tabla de símbolos (env)
+    \end{itemize}
+    
+    \item \textbf{RESULTADO}
+    \begin{itemize}
+        \item ÉXITO: Muestra ``Compilación léxica y sintáctica exitosa.'' + salidas
+        \item ERROR: Muestra mensaje con línea y columna del error
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Flujo detallado del Lexer}
+\begin{enumerate}
+    \item \textbf{Inicialización}
+    \begin{itemize}
+        \item input = código fuente
+        \item index = 0, line = 1, col = 1
+    \end{itemize}
+    
+    \item \textbf{Para cada token:}
+    \begin{enumerate}
+        \item[a)] skipWhitespaceAndComments()
+        \begin{itemize}
+            \item Salta espacios, tabs, \textbackslash{}r, \textbackslash{}n
+            \item Salta comentarios //
+            \item Actualiza line y col
+        \end{itemize}
+        
+        \item[b)] peek() obtiene el carácter actual
+        
+        \item[c)] Según el carácter:
+        \begin{itemize}
+            \item ``"'' $\rightarrow$ Procesa cadena (con escapes)
+            \item Dígito $\rightarrow$ Procesa número (entero o decimal)
+            \item Letra/\_ $\rightarrow$ Procesa identificador (verifica palabras reservadas)
+            \item Operador $\rightarrow$ Reconoce operador (simple o doble)
+            \item Delimitador $\rightarrow$ Reconoce delimitador
+            \item Otro $\rightarrow$ Token UNKNOWN
+        \end{itemize}
+        
+        \item[d)] advance() actualiza posición
+        
+        \item[e)] Retorna Token con type, lexeme, line, col
+    \end{enumerate}
+    
+    \item \textbf{Fin cuando index $>=$ length} $\rightarrow$ Token EOF
+\end{enumerate}
+
+\subsection{Flujo detallado del Parser}
+\begin{enumerate}
+    \item \textbf{Inicialización}
+    \begin{itemize}
+        \item tokens = lista de tokens
+        \item pos = 0
+        \item env = tabla de símbolos vacía
+    \end{itemize}
+    
+    \item \textbf{parseProgram() (bucle principal):}
+    \begin{enumerate}
+        \item[a)] Mientras no sea EOF:
+        \begin{itemize}
+            \item Intenta declaration()
+            \item Si falla, intenta statement()
+            \item Si falla, synchronizeToSemicolon()
+        \end{itemize}
+        
+        \item[b)] declaration():
+        \begin{itemize}
+            \item Verifica INT/DEC/CAD
+            \item Consume IDENT
+            \item Si hay '=', evalúa expresión y aplica coerción
+            \item Almacena en env
+            \item Consume ';'
+        \end{itemize}
+        
+        \item[c)] statement():
+        \begin{itemize}
+            \item SI: consume SI, '(', evalúa, ')', ENTONCES, bloque
+            \item SLD: consume SLD, '(', evalúa, ')', ';', envía a Output
+            \item Asignación: consume IDENT, '=', evalúa, almacena, ';'
+            \item Sentencia vacía: consume ';'
+        \end{itemize}
+        
+        \item[d)] expression() $\rightarrow$ equality():
+        \begin{itemize}
+            \item equality() $\rightarrow$ comparison():
+            \begin{itemize}
+                \item comparison() $\rightarrow$ term():
+                \begin{itemize}
+                    \item term() $\rightarrow$ factor():
+                    \begin{itemize}
+                        \item factor() $\rightarrow$ unary():
+                        \begin{itemize}
+                            \item unary() $\rightarrow$ primary()
+                        \end{itemize}
+                    \end{itemize}
+                \end{itemize}
+            \end{itemize}
+        \end{itemize}
+        \item Evalúa según precedencia
+        \item Retorna Object (Double, String, Boolean)
+    \end{enumerate}
+    
+    \item \textbf{Manejo de errores:}
+    \begin{itemize}
+        \item consume() lanza SyntaxError si el token no coincide
+        \item La IDE captura y muestra el error
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Evaluación de expresiones}
+Ejemplo: \texttt{(a + b) * 2}
+
+\begin{enumerate}
+    \item expression() $\rightarrow$ equality()
+    \item equality() $\rightarrow$ comparison()
+    \item comparison() $\rightarrow$ term()
+    \item term() $\rightarrow$ factor()
+    \item factor():
+    \begin{enumerate}
+        \item[a)] unary() $\rightarrow$ primary() $\rightarrow$ '('
+        \item[b)] expression() $\rightarrow$ ... $\rightarrow$ a + b
+        \item[c)] Retorna resultado de (a + b)
+        \item[d)] '*' $\rightarrow$ unary() $\rightarrow$ primary() $\rightarrow$ 2
+        \item[e)] applyMulDiv((a+b), 2, STAR)
+        \item[f)] Retorna (a+b) * 2
+    \end{enumerate}
+\end{enumerate}
+
+\section{FUNCIONALIDADES DE LA INTERFAZ GRÁFICA}
+
+\subsection{Componentes principales}
+
+\textbf{EDITOR DE CÓDIGO (jtpCode):}
+\begin{itemize}
+    \item JTextPane con resaltado de sintaxis en tiempo real
+    \item Numeración de líneas en el lado izquierdo
+    \item Resaltado de la línea actual en rojo
+    \item Detección automática de cambios (marca con '*' en título)
+\end{itemize}
+
+\textbf{ÁREA DE SALIDA (jtaCompile):}
+\begin{itemize}
+    \item JTextArea de solo lectura
+    \item Muestra tokens cuando se presiona ``Tokens''
+    \item Muestra resultados de compilación y salidas de SLD()
+\end{itemize}
+
+\textbf{BOTONES:}
+\begin{itemize}
+    \item Nuevo: Crea un archivo nuevo (pregunta si hay cambios)
+    \item Abrir: Abre un archivo .mole (pregunta si hay cambios)
+    \item Guardar: Guarda el archivo actual (muestra diálogo si es nuevo)
+    \item Tokens: Muestra el análisis léxico completo
+    \item Compilar: Ejecuta análisis léxico y sintáctico
+\end{itemize}
+
+\subsection{Resaltado de sintaxis}
+
+\textbf{IMPLEMENTACIÓN:}
+\begin{itemize}
+    \item Usa DefaultStyledDocument personalizado
+    \item Sobrescribe insertString() para aplicar colores al escribir
+    \item Detecta palabras completas usando findLastNonWordChar() y findFirstNonWordChar()
+    \item Aplica AttributeSet con colores según el tipo de palabra
+\end{itemize}
+
+\textbf{COLORES:}
+\begin{itemize}
+    \item Control (SI, HAZ, ENTONCES, LOOP, A): RGB(0, 73, 227) - \textcolor{codeblue}{Azul}
+    \item Tipos (INT, DEC, CAD): RGB(36, 122, 0) - \textcolor{codegreen}{Verde}
+    \item E/S (RET, ETD, SLD): RGB(177, 0, 33) - \textcolor{codered}{Rojo}
+    \item Texto normal: RGB(0, 0, 0) - Negro
+\end{itemize}
+
+\subsection{Numeración de líneas}
+
+\textbf{CARACTERÍSTICAS:}
+\begin{itemize}
+    \item Se actualiza automáticamente al cambiar el contenido
+    \item Muestra números alineados a la derecha
+    \item Resalta la línea actual en rojo
+    \item Ajusta el ancho según el número de líneas
+    \item Soporta líneas envueltas (wrapped lines)
+\end{itemize}
+
+\textbf{IMPLEMENTACIÓN:}
+\begin{itemize}
+    \item Componente NumeroLinea en el rowHeaderView del JScrollPane
+    \item Escucha cambios en el documento y posición del cursor
+    \item Repinta solo el área visible para eficiencia
+\end{itemize}
+
+\subsection{Gestión de archivos}
+
+\textbf{OPERACIONES:}
+\begin{itemize}
+    \item Nuevo: Limpia el editor y resetea el estado
+    \item Abrir: Carga un archivo .mole en el editor
+    \item Guardar: Guarda en el archivo actual o muestra ``Guardar como''
+    \item Validación: Solo acepta archivos .mole (excepto Importar)
+\end{itemize}
+
+\textbf{DIÁLOGOS:}
+\begin{itemize}
+    \item Confirmación antes de descartar cambios
+    \item Confirmación antes de sobreescribir archivos
+    \item Validación de nombres de archivo
+    \item Mensajes de error descriptivos
+\end{itemize}
+
+\subsection{Indicadores visuales}
+\begin{itemize}
+    \item \texttt{[\#Compilador]}: Archivo nuevo sin cambios
+    \item \texttt{[\#Compilador]*}: Archivo nuevo con cambios sin guardar
+    \item \texttt{nombre.mole}: Archivo abierto sin cambios
+    \item \texttt{nombre.mole*}: Archivo abierto con cambios sin guardar
+\end{itemize}
+
+\section{DETALLES TÉCNICOS Y ARQUITECTURA}
+
+\subsection{Arquitectura general}
+El proyecto sigue una arquitectura de capas:
+
+\begin{itemize}
+    \item \textbf{CAPA DE PRESENTACIÓN (IDE.java)}\\
+    Maneja la interfaz gráfica y eventos del usuario
+    
+    \item \textbf{CAPA DE ANÁLISIS (Lexer.java, Parser.java)}\\
+    Procesa el código fuente y genera resultados
+    
+    \item \textbf{CAPA DE MODELO (Token.java, TokenType.java, SyntaxError.java)}\\
+    Representa los datos del sistema
+    
+    \item \textbf{CAPA DE UTILIDADES (Directorio.java, NumeroLinea.java, Output.java)}\\
+    Proporciona funcionalidades auxiliares
+\end{itemize}
+
+\subsection{Patrones de diseño}
+
+\textbf{OBSERVER PATTERN:}
+\begin{itemize}
+    \item NumeroLinea implementa listeners para detectar cambios
+    \item IDE escucha eventos de teclado y botones
+\end{itemize}
+
+\textbf{STRATEGY PATTERN:}
+\begin{itemize}
+    \item Output interface permite diferentes implementaciones de salida
+\end{itemize}
+
+\textbf{FACTORY PATTERN (implícito):}
+\begin{itemize}
+    \item Lexer crea Tokens
+    \item Parser crea SyntaxErrors
+\end{itemize}
+
+\subsection{Manejo de memoria}
+\begin{itemize}
+    \item Los tokens se generan completamente antes del parsing (puede ser ineficiente para archivos muy grandes, pero suficiente para el propósito didáctico)
+    \item La tabla de símbolos (env) es un HashMap simple
+    \item El resaltado de sintaxis procesa todo el texto en cada inserción (podría optimizarse para grandes archivos)
+\end{itemize}
+
+\subsection{Codificación de caracteres}
+\begin{itemize}
+    \item Los archivos se leen y escriben en UTF-8
+    \item El editor de Swing maneja Unicode automáticamente
+\end{itemize}
+
+\subsection{Recuperación de errores}
+\begin{itemize}
+    \item El Lexer marca caracteres desconocidos como UNKNOWN pero continúa
+    \item El Parser sincroniza hasta ';' cuando encuentra un error, permitiendo continuar el análisis del resto del programa
+    \item Los errores se reportan con línea y columna precisas
+\end{itemize}
+
+\subsection{Limitaciones actuales}
+\begin{itemize}
+    \item No hay verificación de tipos estricta (coerción automática)
+    \item No hay funciones ni procedimientos
+    \item No hay bucles implementados
+    \item No hay entrada de datos (ETD)
+    \item Ámbito global único (no hay variables locales)
+    \item No hay manejo de excepciones en tiempo de ejecución (solo sintácticas)
+\end{itemize}
+
+\subsection{Possibles mejoras}
+\begin{itemize}
+    \item Análisis semántico más estricto
+    \item Generación de código intermedio o ejecución más completa
+    \item Optimización del resaltado de sintaxis para archivos grandes
+    \item Autocompletado de código
+    \item Búsqueda y reemplazo
+    \item Múltiples pestañas de archivos
+    \item Depurador básico
+\end{itemize}
+
+\section{EJEMPLOS DE USO}
+
+\subsection{Ejemplo básico: Hola mundo}
+
+\textbf{Código:}
+\begin{lstlisting}
+SLD("Hola mundo");
+\end{lstlisting}
+
+\textbf{Flujo:}
+\begin{enumerate}
+    \item Lexer genera: KW\_SLD(SLD), LPAREN((), STRING(``Hola mundo''), RPAREN()), SEMICOLON(;), EOF
+    \item Parser reconoce: statement() $\rightarrow$ SLD $\rightarrow$ evalúa expresión $\rightarrow$ envía a Output
+    \item IDE muestra: ``Hola mundo\textbackslash{}n\textbackslash{}nCompilación léxica y sintáctica exitosa.''
+\end{enumerate}
+
+\subsection{Ejemplo: Variables y operaciones}
+
+\textbf{Código:}
+\begin{lstlisting}
+INT a = 10;
+INT b = 20;
+SLD(a + b);
+\end{lstlisting}
+
+\textbf{Flujo:}
+\begin{enumerate}
+    \item Lexer genera tokens para cada línea
+    \item Parser:
+    \begin{itemize}
+        \item declaration(): INT a = 10; $\rightarrow$ env[``a''] = 10.0
+        \item declaration(): INT b = 20; $\rightarrow$ env[``b''] = 20.0
+        \item statement(): SLD(a + b)
+        \begin{itemize}
+            \item expression() $\rightarrow$ equality() $\rightarrow$ ... $\rightarrow$ primary() $\rightarrow$ IDENT ``a''
+            \item Obtiene env[``a''] = 10.0
+            \item '+' $\rightarrow$ primary() $\rightarrow$ IDENT ``b''
+            \item Obtiene env[``b''] = 20.0
+            \item applyAddSub(10.0, 20.0, PLUS) $\rightarrow$ 30.0
+            \item envía ``30.0'' a Output
+        \end{itemize}
+    \end{itemize}
+    \item IDE muestra: ``30.0\textbackslash{}n\textbackslash{}nCompilación léxica y sintáctica exitosa.''
+\end{enumerate}
+
+\subsection{Ejemplo: Condicional}
+
+\textbf{Código:}
+\begin{lstlisting}
+INT x = 15;
+SI (x > 10) ENTONCES {
+    SLD("x es mayor que 10");
+}
+\end{lstlisting}
+
+\textbf{Flujo:}
+\begin{enumerate}
+    \item Lexer genera tokens
+    \item Parser:
+    \begin{itemize}
+        \item declaration(): INT x = 15; $\rightarrow$ env[``x''] = 15.0
+        \item statement(): SI (x $>$ 10) ENTONCES \{...\}
+        \begin{itemize}
+            \item expression() $\rightarrow$ comparison()
+            \begin{itemize}
+                \item term() $\rightarrow$ factor() $\rightarrow$ unary() $\rightarrow$ primary() $\rightarrow$ IDENT ``x''
+                \item Obtiene env[``x''] = 15.0
+                \item `$>$' $\rightarrow$ term() $\rightarrow$ ... $\rightarrow$ 10.0
+                \item applyComparison(15.0, 10.0, GT) $\rightarrow$ true
+            \end{itemize}
+            \item block(): \{SLD(...)\}
+            \begin{itemize}
+                \item statement(): SLD(``x es mayor que 10'')
+                \begin{itemize}
+                    \item Evalúa expresión $\rightarrow$ ``x es mayor que 10''
+                    \item envía a Output
+                \end{itemize}
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+    \item IDE muestra: ``x es mayor que 10\textbackslash{}n\textbackslash{}nCompilación léxica y sintáctica exitosa.''
+\end{enumerate}
+
+\subsection{Ejemplo: Error sintáctico}
+
+\textbf{Código:}
+\begin{lstlisting}
+INT x = 10
+SLD(x);
+\end{lstlisting}
+
+\textbf{Flujo:}
+\begin{enumerate}
+    \item Lexer genera tokens correctamente
+    \item Parser:
+    \begin{itemize}
+        \item declaration(): INT x = 10
+        \begin{itemize}
+            \item consume(SEMICOLON) $\rightarrow$ Error: no hay ';'
+            \item Lanza SyntaxError: ``Se esperaba ';' al final de la declaración cerca de 'SLD''
+        \end{itemize}
+    \end{itemize}
+    \item IDE muestra: ``Error de sintaxis en línea 2, columna 1:\textbackslash{}nSe esperaba ';' al final de la declaración cerca de 'SLD''
+\end{enumerate}
+
+\subsection{Ejemplo: Expresión compleja}
+
+\textbf{Código:}
+\begin{lstlisting}
+INT a = 5;
+INT b = 3;
+DEC resultado = (a + b) * 2.5;
+SLD(resultado);
+\end{lstlisting}
+
+\textbf{Flujo:}
+\begin{enumerate}
+    \item Lexer genera tokens
+    \item Parser:
+    \begin{itemize}
+        \item declaration(): INT a = 5;
+        \item declaration(): INT b = 3;
+        \item declaration(): DEC resultado = (a + b) * 2.5;
+        \begin{itemize}
+            \item expression() evalúa:
+            \begin{itemize}
+                \item primary() $\rightarrow$ '('
+                \item expression() $\rightarrow$ a + b = 8.0
+                \item primary() $\rightarrow$ ')'
+                \item '*' $\rightarrow$ 2.5
+                \item applyMulDiv(8.0, 2.5, STAR) $\rightarrow$ 20.0
+            \end{itemize}
+            \item Coerción DEC $\rightarrow$ 20.0
+            \item env[``resultado''] = 20.0
+        \end{itemize}
+        \item statement(): SLD(resultado)
+        \begin{itemize}
+            \item Obtiene env[``resultado''] = 20.0
+            \item toStringVal(20.0) $\rightarrow$ ``20.0''
+            \item envía a Output
+        \end{itemize}
+    \end{itemize}
+    \item IDE muestra: ``20.0\textbackslash{}n\textbackslash{}nCompilación léxica y sintáctica exitosa.''
+\end{enumerate}
+
+\vspace{2cm}
+
+\centerline{\rule{0.5\textwidth}{0.4pt}}
+\centerline{\textbf{FIN DE LA DOCUMENTACIÓN}}
+\centerline{\rule{0.5\textwidth}{0.4pt}}
+
+\vspace{1cm}
+
+Esta documentación cubre todos los aspectos del Compilador MOLE, incluyendo la estructura del código, el funcionamiento de cada componente, la especificación del lenguaje y ejemplos prácticos de uso.
+
+Para más información sobre la sintaxis del lenguaje, consultar el archivo \texttt{LENGUAJE\_MOLE.txt} incluido en el proyecto.
+
+\end{document}
+
